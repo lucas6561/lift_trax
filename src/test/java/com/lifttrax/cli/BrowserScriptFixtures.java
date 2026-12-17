@@ -53,6 +53,7 @@ final class BrowserScriptFixtures {
     String day = week.days().get(0).dayOfWeek();
     page(output, "preview", PlannedWorkoutHtml.renderPage(workout, store));
     page(output, "work-along", PlannedWorkoutHtml.renderWorkAlongPage(workout));
+    page(output, "freestyle", FreestyleWorkoutHtml.render(store, "browser-owner"));
     page(output, "workout-import", PlannedWorkoutHtml.renderImportPanel());
     page(output, "catalog-import", ExerciseCatalogImportHtml.render("", null, "", ""));
     page(output, "print", PlannedWorkoutPrintHtml.renderPage(workout, store));

@@ -117,6 +117,7 @@ export async function checkWorkoutRecovery({ send, evaluate, navigate, waitForRe
     await evaluate(`document.querySelector('.js-session-next-block').click()`);
     await waitFor(`document.querySelector('h1')?.textContent === 'Workout Saved'`, 'workout saved');
     assert(await evaluate(`localStorage.getItem(${JSON.stringify(draftKey)}) === null`), 'workout-recovery: confirmed draft was not cleaned');
+    await checkFreestyle({ navigate, evaluate, waitFor, screenshot, assert }, mobile);
   }
 
   // Registration/cache behavior is also modeled exhaustively in the fast suite.
@@ -166,4 +167,38 @@ export async function checkWorkoutRecovery({ send, evaluate, navigate, waitForRe
   assert(await evaluate(`document.body.textContent.includes('Execution saved')`), 'No-script quick log did not save');
   await send('Emulation.setScriptExecutionDisabled', { value: false });
   console.log(JSON.stringify({ scenario: 'workout-recovery', desktopAndPhone: true, reloadResumeSubmitCleanup: true, shellCache: cache, noScriptForms: true }));
+}
+
+async function checkFreestyle({ navigate, evaluate, waitFor, screenshot, assert }, mobile) {
+  await navigate('/?tab=add-execution', 'train');
+  const entry = await evaluate(`document.querySelector('a[href="/freestyle-workout"]').getAttribute('href')`);
+  await navigate(entry, 'train');
+  const key = await evaluate(`(() => {
+    const pick = document.querySelector('.js-session-performed-lift');
+    pick.value = 'Browser Squat';
+    pick.dispatchEvent(new Event('change', {bubbles:true}));
+    document.querySelector('.js-session-load-last').click();
+    return document.querySelector('.planned-session-form').dataset.draftKey;
+  })()`);
+  await waitFor(`document.querySelector('.js-session-load-last-status').textContent.includes('Loaded execution')`, 'freestyle load last');
+  await evaluate(`(() => {
+    for (const [name, value] of [['weightValue','305'], ['metricValue','4']]) {
+      const input = document.querySelector('[name=' + name + ']');
+      input.value = value;
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+    document.querySelector('[data-pane=warmups]').open = true;
+    document.querySelector('.js-warmup-calculate').click();
+  })()`);
+  await waitFor(`document.querySelector('.js-warmup-result').textContent.includes('275 lb')`, 'freestyle warm-up ramp');
+  assert(await evaluate(`document.documentElement.scrollWidth <= innerWidth`), 'Freestyle overflows the viewport');
+  await screenshot(`${mobile ? 'mobile' : 'desktop'}-freestyle.png`);
+  await navigate('/?tab=dashboard', 'today');
+  const resume = await evaluate(`document.querySelector('.planned-session-resume a[href="/freestyle-workout"]').getAttribute('href')`);
+  await navigate(resume, 'train');
+  assert(await evaluate(`document.querySelector('[name=weightValue]').value === '305'`), 'Freestyle lost entered weight');
+  await evaluate(`document.querySelector('.js-session-next-block').click()`);
+  await waitFor(`document.querySelector('h1')?.textContent === 'Workout Saved'`, 'freestyle submit');
+  assert(await evaluate(`document.querySelector('.session-save-list').textContent.includes('Browser Squat')
+    && localStorage.getItem(${JSON.stringify(key)}) === null`), 'Freestyle did not confirm the exercise and clear its draft');
 }

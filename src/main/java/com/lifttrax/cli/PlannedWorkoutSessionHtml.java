@@ -151,6 +151,11 @@ final class PlannedWorkoutSessionHtml {
     }
     PlannedWorkoutSessionNavigationHtml.appendActions(html, day.blocks().size());
     html.append("<noscript><button type='submit' formnovalidate>Save Workout</button></noscript>");
+    appendSessionFooter(html);
+    PlannedWorkoutSessionNavigationHtml.appendPeekDialog(html, day.blocks(), history, warmups);
+  }
+
+  static void appendSessionFooter(StringBuilder html) {
     html.append(
             "<button type='button' class='secondary js-session-sync-retry is-hidden'>Retry Finish</button>")
         .append(
@@ -160,7 +165,6 @@ final class PlannedWorkoutSessionHtml {
         .append(
             "<p class='status muted js-session-sync-status' role='status'>Not yet submitted to hosted history.</p>")
         .append("</form>");
-    PlannedWorkoutSessionNavigationHtml.appendPeekDialog(html, day.blocks(), history, warmups);
   }
 
   static String renderSavedPage(
@@ -205,16 +209,42 @@ final class PlannedWorkoutSessionHtml {
       String ownerUserId) {
     PlannedWorkoutFile.PlannedWorkoutDay day =
         PlannedWorkoutSessionService.findDay(workoutFile, weekNumber, dayOfWeek);
+    StringBuilder html = new StringBuilder();
+    appendSummary(
+        html,
+        day.title(),
+        date,
+        summary,
+        previouslyLoggedCount,
+        previouslySkippedExercises,
+        previouslySkippedSets);
+    html.append("<p><a class='compact-btn' href='/?tab=dashboard'>Back to Dashboard</a> ")
+        .append(
+            "<a class='compact-btn secondary' href='/?tab=import-workout'>Import Another Workout</a></p>");
+    html.append("<div class='js-saved-session' data-draft-key='")
+        .append(WebHtml.escapeHtml(draftKey(workoutFile, weekNumber, dayOfWeek, ownerUserId)))
+        .append("'></div>")
+        .append(ClasspathText.script("saved-session"));
+    return html.toString();
+  }
+
+  static void appendSummary(
+      StringBuilder html,
+      String title,
+      LocalDate date,
+      PlannedWorkoutSessionService.SaveSummary summary,
+      int previouslyLoggedCount,
+      int previouslySkippedExercises,
+      int previouslySkippedSets) {
     int totalLogged = previouslyLoggedCount + summary.loggedExecutionCount();
     int totalSkippedExercises = previouslySkippedExercises + summary.skippedExercises();
     int totalSkippedSets = previouslySkippedSets + summary.skippedSets();
-    StringBuilder html = new StringBuilder();
     html.append("<h1>Workout Saved</h1>")
         .append("<p class='status success'>")
         .append(totalLogged)
         .append(totalLogged == 1 ? " execution" : " executions")
         .append(" logged for ")
-        .append(WebHtml.escapeHtml(day.title()))
+        .append(WebHtml.escapeHtml(title))
         .append(" on ")
         .append(WebHtml.escapeHtml(date.toString()))
         .append(".</p>");
@@ -245,14 +275,6 @@ final class PlannedWorkoutSessionHtml {
           .append(totalSkippedSets == 1 ? " set" : " sets")
           .append(".</p>");
     }
-    html.append("<p><a class='compact-btn' href='/?tab=dashboard'>Back to Dashboard</a> ")
-        .append(
-            "<a class='compact-btn secondary' href='/?tab=import-workout'>Import Another Workout</a></p>");
-    html.append("<div class='js-saved-session' data-draft-key='")
-        .append(WebHtml.escapeHtml(draftKey(workoutFile, weekNumber, dayOfWeek, ownerUserId)))
-        .append("'></div>")
-        .append(ClasspathText.script("saved-session"));
-    return html.toString();
   }
 
   static String draftPrefix(String ownerUserId) {
@@ -383,20 +405,24 @@ final class PlannedWorkoutSessionHtml {
     List<PlannedWorkoutFile.PlannedSetTarget> plannedSets = exercise.plannedSets();
     appendTargets(html, plannedSets, exercise.name(), history);
     MetricSeed seed = firstMetricSeed(plannedSets, exercise.name(), history);
+    WebUiRenderer.AddExecutionPrefill defaults = prefill(block, exercise, seed, plannedSets, date);
+    appendWidget(html, defaults, plannedSetDefaults(plannedSets, exercise.name(), history), key);
+    PlannedWorkoutNativeSession.append(html, key, localLiftNames, defaults);
+    html.append("</article>");
+  }
+
+  static void appendWidget(
+      StringBuilder html,
+      WebUiRenderer.AddExecutionPrefill defaults,
+      List<ExecutionSetFormValues> sets,
+      String key) {
     html.append(
             "<div class='add-execution-form session-execution-widget js-session-execution-input'>")
         .append(
             "<div class='stacked-row'><button type='button' class='secondary compact-btn js-session-load-last'>Load last</button>"
                 + "<span class='muted js-session-load-last-status' role='status'></span></div>")
-        .append(
-            ExecutionInputWidgetHtml.renderWorkAlong(
-                prefill(block, exercise, seed, plannedSets, date),
-                plannedSetDefaults(plannedSets, exercise.name(), history),
-                key))
+        .append(ExecutionInputWidgetHtml.renderWorkAlong(defaults, sets, key))
         .append("</div>");
-    PlannedWorkoutNativeSession.append(
-        html, key, localLiftNames, prefill(block, exercise, seed, plannedSets, date));
-    html.append("</article>");
   }
 
   private static WebUiRenderer.AddExecutionPrefill prefill(
@@ -504,7 +530,7 @@ final class PlannedWorkoutSessionHtml {
         + "</span>";
   }
 
-  private static void appendHistory(StringBuilder html, PlannedWorkoutHistory.Summary summary) {
+  static void appendHistory(StringBuilder html, PlannedWorkoutHistory.Summary summary) {
     html.append("<details class='session-guidance' data-pane='history'><summary>History</summary>");
     appendHistoryContent(html, summary);
     html.append("</details>");
@@ -542,31 +568,42 @@ final class PlannedWorkoutSessionHtml {
       Map<String, PlannedWorkoutHistory.Summary> liftHistory,
       boolean markUnavailable) {
     for (String name : names) {
-      String notes = localLiftNotes.getOrDefault(name, "");
-      PlannedWorkoutHistory.Summary summary = liftHistory.get(name);
-      html.append("<option value='")
-          .append(WebHtml.escapeHtml(name))
-          .append("' data-lift-note='")
-          .append(WebHtml.escapeHtml(notes))
-          .append("' data-history-last='")
-          .append(WebHtml.escapeHtml(summary.last() == null ? "" : summary.last()))
-          .append("' data-history-best='")
-          .append(
-              WebHtml.escapeHtml(summary.bestOneRepMax() == null ? "" : summary.bestOneRepMax()))
-          .append("' data-history-unavailable='")
-          .append(summary.unavailable())
-          .append("'")
-          .append(markUnavailable && !localLiftNames.contains(name) ? " disabled" : "")
-          .append(">")
-          .append(WebHtml.escapeHtml(name));
-      if (markUnavailable && !localLiftNames.contains(name)) {
-        html.append(" (not in local lifts)");
-      }
-      html.append("</option>");
+      appendLiftOption(
+          html,
+          name,
+          localLiftNotes.getOrDefault(name, ""),
+          liftHistory.get(name),
+          markUnavailable && !localLiftNames.contains(name));
     }
   }
 
-  private static void appendLiftNote(StringBuilder html, String note) {
+  static void appendLiftOption(
+      StringBuilder html,
+      String name,
+      String notes,
+      PlannedWorkoutHistory.Summary summary,
+      boolean disabled) {
+    html.append("<option value='")
+        .append(WebHtml.escapeHtml(name))
+        .append("' data-lift-note='")
+        .append(WebHtml.escapeHtml(notes == null ? "" : notes))
+        .append("' data-history-last='")
+        .append(WebHtml.escapeHtml(summary.last() == null ? "" : summary.last()))
+        .append("' data-history-best='")
+        .append(WebHtml.escapeHtml(summary.bestOneRepMax() == null ? "" : summary.bestOneRepMax()))
+        .append("' data-history-unavailable='")
+        .append(summary.unavailable())
+        .append("'")
+        .append(disabled ? " disabled" : "")
+        .append(">")
+        .append(WebHtml.escapeHtml(name));
+    if (disabled) {
+      html.append(" (not in local lifts)");
+    }
+    html.append("</option>");
+  }
+
+  static void appendLiftNote(StringBuilder html, String note) {
     html.append("<p class='session-lift-note")
         .append(note.isBlank() ? " is-hidden" : "")
         .append("'><strong>Lift note:</strong> <span>")

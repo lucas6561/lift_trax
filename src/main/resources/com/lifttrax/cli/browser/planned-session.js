@@ -20,6 +20,7 @@
   const syncRetry = form.querySelector('.js-session-sync-retry');
   const discardWorkout = form.querySelector('.js-session-discard');
   const draftKey = form.dataset.draftKey || '';
+  const freestyle = form.classList.contains('freestyle-workout');
   const legacyDraftKey = form.dataset.legacyDraftKey || '';
   let currentBlockIndex = 0;
   let initializingForm = true;
@@ -86,6 +87,9 @@
   }
 
   function updateBlockActions() {
+    if (freestyle) {
+      return;
+    }
     const handled = blockHandled(currentBlockIndex);
     const finalBlock = currentBlockIndex === blocks.length - 1;
     previousBlock.disabled = currentBlockIndex === 0;
@@ -414,6 +418,9 @@
   }
 
   function addSetToWidget(widget) {
+    if (freestyle && !builder.validateEntry(widget)) {
+      return;
+    }
     selectSetEntryMode(widget, 'individual');
     const detailedSets = widgetDetailedSets(widget);
     const setCopiesInput = widget.querySelector("input[name='setCopies']");
@@ -490,6 +497,10 @@
     syncAccomMode(widget);
     syncSetEntryMode(widget);
     renderSetList(widget);
+    if (freestyle && draft.setEntryMode === 'individual') {
+      selectSetEntryMode(widget, 'individual');
+      widget.querySelector('.session-entry-more').open = true;
+    }
     window.LiftTraxSessionGuidance.sync(widget.closest('.session-exercise'));
   }
 
@@ -498,7 +509,7 @@
     return {
       exerciseKey: card.dataset.exerciseKey,
       state: card.querySelector('.js-session-exercise-state').value,
-      performedLift: card.querySelector('.js-session-performed-lift').value,
+      performedLift: card.querySelector('.js-session-performed-lift').value || card.dataset.unavailableLift || '',
       widget: collectWidgetDraft(widget)
     };
   }
@@ -561,6 +572,11 @@
       if (!sessionId) {
         sessionId = createSessionId();
       }
+      if (freestyle && !builder.hasWork()) {
+        localStorage.removeItem(draftKey);
+        setDeviceStatus('Choose an exercise to start a device backup.', false);
+        return false;
+      }
       const draft = {
         version: 3,
         updatedAt: new Date().toISOString(),
@@ -568,7 +584,7 @@
         sessionId,
         ownerScope: form.dataset.ownerScope || '',
         workoutName: form.dataset.workoutName || 'Planned workout',
-        dayTitle: form.dataset.dayTitle || '',
+        dayTitle: freestyle ? form.querySelector('[name=sessionDate]').value : form.dataset.dayTitle || '',
         plannedWorkoutJson: (form.querySelector("input[name='plannedWorkoutJson']") || {}).value || '',
         weekNumber: (form.querySelector("input[name='weekNumber']") || {}).value || '',
         dayOfWeek: (form.querySelector("input[name='dayOfWeek']") || {}).value || '',
@@ -633,12 +649,15 @@
     if (dateInput && typeof draft.sessionDate === 'string' && draft.sessionDate.trim()) {
       dateInput.value = draft.sessionDate;
     }
+    if (freestyle) {
+      builder.restore(draft.exercises || []);
+    }
     const byKey = new Map((draft.exercises || []).map((item) => [item.exerciseKey, item]));
     form.querySelectorAll('.session-exercise').forEach((card) => {
       applyExerciseDraft(card, byKey.get(card.dataset.exerciseKey));
     });
     window.LiftTraxSessionGuidance.restore(form, draft.guidance);
-    if (Number.isInteger(draft.currentBlockIndex)) {
+    if (!freestyle && Number.isInteger(draft.currentBlockIndex)) {
       showBlock(draft.currentBlockIndex);
     }
     (Array.isArray(draft.savedBlockIndexes) ? draft.savedBlockIndexes : []).forEach((index) => {
@@ -659,7 +678,7 @@
     updateBlockActions();
     setBlockSaveStatus(blockStatus(currentBlockIndex), false);
     if (draft.pendingSync) {
-      setSyncStatus('Submitted blocks recovered. Finish the workout again to confirm completion.', true, true);
+      setSyncStatus('Workout recovered. Finish the workout again to confirm completion.', true, true);
     } else {
       setSyncStatus('Unsubmitted work restored from this phone.', false, false);
     }
@@ -726,13 +745,14 @@
       if (!response.ok) {
         throw new Error(payload.error || 'Could not load the last execution.');
       }
-      if (block.dataset.sessionBlockSaved === 'true'
+      if (finalSyncRunning || !card.isConnected || block.dataset.sessionBlockSaved === 'true'
           || card.querySelector('.js-session-exercise-state').value === 'skipped'
           || card.querySelector('.js-session-performed-lift').value !== lift
           || JSON.stringify(collectWidgetDraft(widget)) !== before) {
         throw new Error('This entry changed while loading. Tap Load last again if needed.');
       }
       applyLastExecution(widget, payload);
+      widget.dispatchEvent(new Event('input', { bubbles: true }));
       status.textContent = `Loaded execution from ${payload.date}. Review before submitting.`;
     } catch (error) {
       status.textContent = error.message || 'Could not load the last execution. Try again.';
@@ -790,37 +810,7 @@
     if (accomMode) {
       accomMode.addEventListener('change', () => syncAccomMode(widget));
     }
-    const maxEffortSingleBtn = widget.querySelector('.js-max-effort-single');
-    if (maxEffortSingleBtn) {
-      maxEffortSingleBtn.addEventListener('click', () => {
-        selectRadio(widget, 'metricType', 'reps');
-        setInputValue(widget, 'metricValue', '1');
-        setInputValue(widget, 'setCount', '1');
-        setInputValue(widget, 'setCopies', '1');
-      });
-    }
-    const bandsOnlyBtn = widget.querySelector('.js-bands-only');
-    if (bandsOnlyBtn) {
-      bandsOnlyBtn.addEventListener('click', () => selectRadio(widget, 'weightMode', 'bands'));
-    }
-    const barBandsBtn = widget.querySelector('.js-bar-bands');
-    if (barBandsBtn) {
-      barBandsBtn.addEventListener('click', () => {
-        selectRadio(widget, 'weightMode', 'accom');
-        const mode = widget.querySelector("select[name='accomMode']");
-        if (mode) {
-          mode.value = 'bands';
-          syncAccomMode(widget);
-        }
-      });
-    }
     const addSetBtn = widget.querySelector('.js-add-set');
-    if (addSetBtn) {
-      addSetBtn.addEventListener('click', (event) => {
-        event.preventDefault();
-        addSetToWidget(widget);
-      });
-    }
     widget.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter') {
         return;
@@ -834,13 +824,6 @@
         addSetBtn.click();
       }
     });
-    const clearSetsBtn = widget.querySelector('.js-clear-sets');
-    if (clearSetsBtn) {
-      clearSetsBtn.addEventListener('click', (event) => {
-        event.preventDefault();
-        clearWidgetSets(widget);
-      });
-    }
     syncMetricInputs(widget);
     syncWeightMode(widget);
     syncAccomMode(widget);
@@ -1048,11 +1031,15 @@
     }
   }
 
-  previousBlock.addEventListener('click', () => {
+  previousBlock?.addEventListener('click', () => {
     if (!blockSyncRunning && !finalSyncRunning) {showBlock(currentBlockIndex - 1);}
   });
-  skipBlock.addEventListener('click', skipCurrentBlock);
+  skipBlock?.addEventListener('click', skipCurrentBlock);
   nextBlock.addEventListener('click', async () => {
+    if (freestyle) {
+      await syncCompletedWorkout();
+      return;
+    }
     const submittedIndex = currentBlockIndex;
     const submitted = await submitBlock(submittedIndex);
     if (!submitted) {
@@ -1095,9 +1082,14 @@
     toggleExercise(card);
   });
   window.LiftTraxSessionGuidance.bind(form, persistDraft);
+  const builder = freestyle ? window.LiftTraxFreestyle(form, {
+    bindExecutionWidget, updateLiftNote, updateLiftHistory, persistDraft, setSyncStatus,
+    setEntryMode, widgetDetailedSets, fetchWithTimeout
+  }) : null;
   initializingForm = false;
   restoreDraft();
-  if (persistDraft()) {
+  builder?.ensureCard();
+  if (persistDraft() && !freestyle) {
     if (restoredLegacyDraftKey) {
       try {
         localStorage.removeItem(restoredLegacyDraftKey);
@@ -1212,11 +1204,17 @@
   }
 
   async function syncCompletedWorkout() {
-    if (finalSyncRunning) {
+    if (finalSyncRunning || (freestyle && !builder.validate())) {
       return;
+    }
+    if (!sessionId) {
+      sessionId = createSessionId();
     }
     finalSyncRunning = true;
     nextBlock.disabled = true;
+    if (freestyle) {
+      form.inert = true;
+    }
     prepareFinalResults();
     persistDraft();
     try {
@@ -1224,6 +1222,7 @@
       await postCompletedWorkout();
     } catch (error) {
       finalSyncRunning = false;
+      form.inert = false;
       nextBlock.disabled = false;
       persistDraft();
       setSyncStatus(
@@ -1244,6 +1243,7 @@
     }
     try {
       localStorage.removeItem(draftKey);
+      initializingForm = true;
       window.location.href = '/?tab=dashboard';
     } catch (error) {
       setDeviceStatus('LiftTrax could not discard this phone\'s workout backup.', true);

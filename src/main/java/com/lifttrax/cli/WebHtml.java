@@ -220,6 +220,14 @@ final class WebHtml {
                 .planned-session-form { display: flex; flex-direction: column; gap: 0.65rem; }
                 .session-device-status { margin-bottom: 0.25rem; }
                 .session-date { max-width: 15rem; }
+                .freestyle-workout .session-exercise > header { display: flex; flex-direction: row; align-items: end; }
+                .freestyle-workout .session-exercise > header label { flex: 1; min-width: 0; margin: 0; }
+                .freestyle-workout .session-exercise > header :is(button, select) { margin-bottom: 0; min-height: 44px; }
+                .freestyle-workout :is(.js-warmup-calculate, .js-add-exercise, .js-session-next-block),
+                .page-heading a[href='/freestyle-workout'] { min-height: 44px; padding: 0.6rem 0.9rem; font-size: 0.95rem; }
+                .page-heading a[href='/freestyle-workout'] { display: inline-flex; justify-content: center; align-items: center; }
+                .freestyle-workout .js-add-exercise { margin: 0.65rem 0 0; }
+                .freestyle-workout .session-block { min-width: 0; }
                 .session-block-nav { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(130px, 1fr) auto auto; gap: 0.55rem; align-items: center; border: 1px solid rgba(34, 197, 94, 0.58); border-radius: 0.6rem; padding: 0.48rem; background: rgba(7, 13, 26, 0.96); }
                 .session-block-summary { display: flex; flex-direction: column; gap: 0.08rem; min-width: 0; }
                 .session-block-summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

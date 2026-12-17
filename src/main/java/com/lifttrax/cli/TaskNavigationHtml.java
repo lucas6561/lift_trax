@@ -24,7 +24,7 @@ final class TaskNavigationHtml {
     }
     return switch (section) {
       case TODAY -> "Drafts, recent activity, and a useful next step.";
-      case TRAIN -> "Quickly log training or continue a planned workout.";
+      case TRAIN -> "Log an exercise, build a workout as you go, or follow a plan.";
       case WORKOUTS -> "Use saved workouts, import a plan, or generate a wave.";
       case HISTORY -> "Review executions, date ranges, queries, and lift trends.";
       case ACCOUNT -> "Manage your LiftTrax account.";
@@ -38,7 +38,7 @@ final class TaskNavigationHtml {
     return switch (section) {
       case TODAY -> "<a class='compact-btn' href='/?tab=add-execution'>Log training</a>";
       case TRAIN ->
-          "<a class='compact-btn secondary' href='/?tab=import-workout'>Choose a workout</a>";
+          "<a class='compact-btn' role='button' href='/freestyle-workout'>Start without a plan</a>";
       case WORKOUTS ->
           "<a class='compact-btn' href='/?tab=import-workout#workout-upload'>Import workout</a>";
       case HISTORY -> "<a class='compact-btn secondary' href='/?tab=last-week'>View this week</a>";
@@ -49,7 +49,7 @@ final class TaskNavigationHtml {
   static String renderTrainIntro(String resumePanel) {
     return resumePanel
         + "<section class='task-callout'><div><h2>Work Along</h2>"
-        + "<p class='muted'>Start or resume a saved planned workout with guided set logging.</p></div>"
+        + "<p class='muted'>Follow a saved workout with guided set logging.</p></div>"
         + "<a class='compact-btn secondary' href='/?tab=import-workout'>Choose workout</a></section>";
   }
 

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Validates and saves completed work from an imported planned-workout day. */
+/** Validates and saves completed Work Along sessions with or without a plan. */
 final class PlannedWorkoutSessionService {
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final String SKIPPED = "skipped";
@@ -129,6 +129,43 @@ final class PlannedWorkoutSessionService {
     return summary;
   }
 
+  static SaveSummary saveFreestyle(
+      TrainingDataStore db, LocalDate date, String resultsJson, String submissionId)
+      throws Exception {
+    String id = normalizeSubmissionId(submissionId);
+    if (id.isEmpty()) {
+      throw new IllegalArgumentException("Workout submission ID is required.");
+    }
+    String fingerprint = digest("freestyle\n" + date + "\n" + resultsJson);
+    SaveSummary prior = priorSubmission(db, id, fingerprint);
+    if (prior != null) {
+      return prior;
+    }
+    List<TrainingDataStore.WorkoutExecution> pending = new ArrayList<>();
+    for (JsonNode result : readSubmittedResults(resultsJson)) {
+      String lift = requiredText(result, "performedLift", "Exercise");
+      PlannedWorkoutSetParser.ParsedSets sets =
+          PlannedWorkoutSetParser.parseSets(result.path("sets"));
+      if (sets.completedSets().isEmpty() || sets.skippedSets() > 0) {
+        throw new IllegalArgumentException("Enter completed sets for " + lift + " or remove it.");
+      }
+      pending.add(
+          new TrainingDataStore.WorkoutExecution(
+              lift, execution(result, sets.completedSets(), date, false, false)));
+    }
+    if (pending.isEmpty()) {
+      throw new IllegalArgumentException("Choose at least one exercise.");
+    }
+    db.saveWorkoutBlock(
+        id, new WorkoutSubmissionReceipt(fingerprint, pending.size(), 0, 0), pending);
+    return new SaveSummary(
+        pending.stream()
+            .map(item -> new LoggedExercise(item.liftName(), item.execution().sets().size(), false))
+            .toList(),
+        0,
+        0);
+  }
+
   private static SaveSummary priorSubmission(
       TrainingDataStore db, String submissionId, String fingerprint) throws Exception {
     if (submissionId.isBlank()) {
@@ -175,7 +212,11 @@ final class PlannedWorkoutSessionService {
     }
     String performedLift = requiredText(result, "performedLift", "Performed lift");
     validatePerformedLift(db, performedLift);
-    LiftExecution execution = execution(result, planned, sets.completedSets(), date);
+    boolean plannedDeload =
+        planned.exercise().plannedSets().stream()
+            .anyMatch(PlannedWorkoutFile.PlannedSetTarget::deload);
+    LiftExecution execution =
+        execution(result, sets.completedSets(), date, planned.block().warmup(), plannedDeload);
     PendingExecution pending =
         new PendingExecution(
             performedLift, execution, !performedLift.equals(planned.exercise().name()));
@@ -209,11 +250,12 @@ final class PlannedWorkoutSessionService {
   }
 
   private static LiftExecution execution(
-      JsonNode result, PlannedExerciseItem planned, List<ExecutionSet> sets, LocalDate date) {
-    boolean warmup = result.path("warmup").asBoolean(planned.block().warmup());
-    boolean plannedDeload =
-        planned.exercise().plannedSets().stream()
-            .anyMatch(PlannedWorkoutFile.PlannedSetTarget::deload);
+      JsonNode result,
+      List<ExecutionSet> sets,
+      LocalDate date,
+      boolean plannedWarmup,
+      boolean plannedDeload) {
+    boolean warmup = result.path("warmup").asBoolean(plannedWarmup);
     boolean deload = result.path("deload").asBoolean(plannedDeload);
     return new LiftExecution(null, date, sets, warmup, deload, result.path("notes").asText(""));
   }
@@ -277,6 +319,10 @@ final class PlannedWorkoutSessionService {
             + requireEveryPlannedExercise
             + "\n"
             + resultsJson;
+    return digest(payload);
+  }
+
+  private static String digest(String payload) throws Exception {
     byte[] digest =
         MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8));
     return HexFormat.of().formatHex(digest);

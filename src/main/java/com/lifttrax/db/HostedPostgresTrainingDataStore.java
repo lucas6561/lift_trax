@@ -83,40 +83,7 @@ final class HostedPostgresTrainingDataStore extends HostedSavedWorkoutStore {
     try (Connection connection = openConnection()) {
       connection.setAutoCommit(false);
       try {
-        String catalogEntryId = queries().lockEnabledCatalogEntry(connection, name);
-        String executionId = HostedExecutionJdbc.newId();
-        int webExecutionId;
-        try (PreparedStatement statement =
-            connection.prepareStatement(
-                """
-                  INSERT INTO executions (
-                      id, lifter_profile_id, catalog_entry_id, performed_on,
-                      warmup, deload, notes, performed_catalog_id, performed_exercise_name,
-                      performed_region, performed_main_lift, performed_muscles, performed_catalog_notes
-                  )
-                  SELECT ?, ?, id, ?, ?, ?, ?, id, name, region, main_lift, muscles, notes
-                  FROM exercise_catalog_entries WHERE id = ?
-                  """,
-                new String[] {"web_execution_id"})) {
-          statement.setString(1, executionId);
-          statement.setString(2, lifterProfileId);
-          statement.setObject(3, execution.date());
-          statement.setBoolean(4, execution.warmup());
-          statement.setBoolean(5, execution.deload());
-          statement.setString(6, execution.notes() == null ? "" : execution.notes());
-          statement.setString(7, catalogEntryId);
-          statement.executeUpdate();
-          try (ResultSet keys = statement.getGeneratedKeys()) {
-            if (!keys.next()) {
-              throw new IllegalStateException("Hosted execution ID was not generated.");
-            }
-            webExecutionId = keys.getInt(1);
-          }
-        }
-        HostedExecutionJdbc.saveExecutionSets(connection, executionId, execution.sets());
-        if (webExecutionId <= 0) {
-          throw new IllegalStateException("Hosted execution ID was invalid.");
-        }
+        insertExecution(connection, name, execution);
         connection.commit();
       } catch (Exception e) {
         connection.rollback();
@@ -125,63 +92,74 @@ final class HostedPostgresTrainingDataStore extends HostedSavedWorkoutStore {
     }
   }
 
+  private void insertExecution(Connection connection, String name, LiftExecution execution)
+      throws Exception {
+    String catalogEntryId = queries().lockEnabledCatalogEntry(connection, name);
+    String executionId = HostedExecutionJdbc.newId();
+    int webExecutionId;
+    try (PreparedStatement statement =
+        connection.prepareStatement(
+            """
+              INSERT INTO executions (
+                  id, lifter_profile_id, catalog_entry_id, performed_on,
+                  warmup, deload, notes, performed_catalog_id, performed_exercise_name,
+                  performed_region, performed_main_lift, performed_muscles, performed_catalog_notes
+              )
+              SELECT ?, ?, id, ?, ?, ?, ?, id, name, region, main_lift, muscles, notes
+              FROM exercise_catalog_entries WHERE id = ?
+              """,
+            new String[] {"web_execution_id"})) {
+      statement.setString(1, executionId);
+      statement.setString(2, lifterProfileId);
+      statement.setObject(3, execution.date());
+      statement.setBoolean(4, execution.warmup());
+      statement.setBoolean(5, execution.deload());
+      statement.setString(6, execution.notes() == null ? "" : execution.notes());
+      statement.setString(7, catalogEntryId);
+      statement.executeUpdate();
+      try (ResultSet keys = statement.getGeneratedKeys()) {
+        if (!keys.next()) {
+          throw new IllegalStateException("Hosted execution ID was not generated.");
+        }
+        webExecutionId = keys.getInt(1);
+      }
+    }
+    HostedExecutionJdbc.saveExecutionSets(connection, executionId, execution.sets());
+    if (webExecutionId <= 0) {
+      throw new IllegalStateException("Hosted execution ID was invalid.");
+    }
+  }
+
   @Override
   public WorkoutSubmissionReceipt getWorkoutSubmission(String submissionId) throws Exception {
-    try (Connection connection = openConnection();
-        PreparedStatement statement =
-            connection.prepareStatement(
-                """
-                    SELECT payload_fingerprint, logged_execution_count,
-                           skipped_exercises, skipped_sets
-                    FROM workout_submission_receipts
-                    WHERE lifter_profile_id = ? AND submission_id = ?
-                    """)) {
-      statement.setString(1, lifterProfileId);
-      statement.setString(2, submissionId);
-      try (ResultSet resultSet = statement.executeQuery()) {
-        if (!resultSet.next()) {
-          return null;
-        }
-        return new WorkoutSubmissionReceipt(
-            resultSet.getString("payload_fingerprint"),
-            resultSet.getInt("logged_execution_count"),
-            resultSet.getInt("skipped_exercises"),
-            resultSet.getInt("skipped_sets"));
-      }
+    try (Connection connection = openConnection()) {
+      return new HostedWorkoutReceipts(connection, lifterProfileId).find(submissionId);
     }
   }
 
   @Override
   public void recordWorkoutSubmission(String submissionId, WorkoutSubmissionReceipt receipt)
       throws Exception {
-    try (Connection connection = openConnection();
-        PreparedStatement statement =
-            connection.prepareStatement(
-                """
-                    INSERT INTO workout_submission_receipts (
-                        lifter_profile_id, submission_id, payload_fingerprint,
-                        logged_execution_count, skipped_exercises, skipped_sets
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    """)) {
-      statement.setString(1, lifterProfileId);
-      statement.setString(2, submissionId);
-      statement.setString(3, receipt.fingerprint());
-      statement.setInt(4, receipt.loggedExecutionCount());
-      statement.setInt(5, receipt.skippedExercises());
-      statement.setInt(6, receipt.skippedSets());
+    saveWorkoutBlock(submissionId, receipt, List.of());
+  }
+
+  @Override
+  public void saveWorkoutBlock(
+      String submissionId, WorkoutSubmissionReceipt receipt, List<WorkoutExecution> entries)
+      throws Exception {
+    try (Connection connection = openConnection()) {
+      connection.setAutoCommit(false);
       try {
-        statement.executeUpdate();
-      } catch (SQLException e) {
-        if (!"23505".equals(e.getSQLState())) {
-          throw e;
+        if (new HostedWorkoutReceipts(connection, lifterProfileId).claim(submissionId, receipt)) {
+          for (WorkoutExecution entry : entries) {
+            insertExecution(connection, entry.liftName(), entry.execution());
+          }
         }
+        connection.commit();
+      } catch (Exception e) {
+        connection.rollback();
+        throw e;
       }
-    }
-    WorkoutSubmissionReceipt stored = getWorkoutSubmission(submissionId);
-    if (stored == null || !stored.fingerprint().equals(receipt.fingerprint())) {
-      throw new IllegalArgumentException(
-          "This workout block conflicts with data already submitted from this session.");
     }
   }
 

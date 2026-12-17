@@ -123,6 +123,18 @@ hypertrophy program files live in `shared/programs/examples/`. The v1 shape
 guidance is in `docs/program-schema-v1.md`, and the compatibility policy is in
 `docs/schema-versioning.md`.
 
+## Training without a plan
+
+Open **Train → Start without a plan** to build a single Work Along block.
+Pick an enabled exercise, enter your sets, and use **Add exercise** as you go.
+History, Load last, the plate calculator, and warm-up ramps are available on
+each card. For a ramp, enter a working weight in pounds and reps, choose a bar,
+and select **Calculate warm-ups**.
+
+The builder needs JavaScript and keeps one unfinished block per account in
+this browser. Resume it from Today or Train. **Submit workout** logs all the
+exercises for the selected date in History without creating a saved plan.
+
 ## Workout file format
 
 The stable latest generated workout format is available at

@@ -46,7 +46,7 @@ public final class PlannedWorkoutHistory {
     return load(db, liftNames);
   }
 
-  private static Snapshot load(Database db, Collection<String> liftNames) {
+  public static Snapshot load(Database db, Collection<String> liftNames) {
     if (db == null) {
       return Snapshot.empty();
     }

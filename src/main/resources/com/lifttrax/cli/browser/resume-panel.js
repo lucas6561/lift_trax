@@ -25,11 +25,12 @@
       }
       try {
         const draft = JSON.parse(localStorage.getItem(key) || 'null');
-        if (!draft || typeof draft !== 'object' || !draft.plannedWorkoutJson
+        const freestyle = key === panel.dataset.draftPrefix + 'freestyle';
+        if (!draft || typeof draft !== 'object' || (!draft.plannedWorkoutJson && !freestyle)
             || draft.ownerScope !== panel.dataset.draftPrefix) {
           continue;
         }
-        drafts.push({key, draft});
+        drafts.push({key, draft, freestyle});
       } catch (error) {
         // A damaged draft is ignored without hiding other recoverable workouts.
       }
@@ -55,7 +56,7 @@
     status.textContent = 'Resume where you left off or discard a device backup.';
     status.classList.remove('error');
     status.classList.add('muted');
-    drafts.forEach(({key, draft}) => {
+    drafts.forEach(({key, draft, freestyle}) => {
       const item = document.createElement('li');
       item.className = 'planned-session-resume-item';
       const detail = document.createElement('p');
@@ -71,7 +72,7 @@
       const resume = document.createElement('a');
       resume.className = 'compact-btn';
       resume.textContent = 'Resume';
-      resume.href = `/planned-workout-session?draft=${encodeURIComponent(key)}`;
+      resume.href = freestyle ? '/freestyle-workout' : `/planned-workout-session?draft=${encodeURIComponent(key)}`;
 
       const discard = document.createElement('button');
       discard.type = 'button';

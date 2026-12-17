@@ -167,6 +167,18 @@ final class WebRouteRegistry {
         auth.protect(exchange -> WebWorkoutRoutes.handlePlannedWorkoutSession(exchange, db)));
     WebRequestSecurity.register(
         server,
+        "/freestyle-workout",
+        Set.of("GET"),
+        auth.protect(exchange -> FreestyleWorkoutRoutes.show(exchange, db)));
+    WebRequestSecurity.register(
+        server, "/freestyle-warmups", Set.of("GET"), auth.protect(FreestyleWorkoutRoutes::warmups));
+    WebRequestSecurity.register(
+        server,
+        "/save-freestyle-workout",
+        Set.of("POST"),
+        auth.protect(exchange -> FreestyleWorkoutRoutes.save(exchange, db)));
+    WebRequestSecurity.register(
+        server,
         "/save-planned-workout-session",
         Set.of("POST"),
         auth.protect(exchange -> WebWorkoutRoutes.handleSavePlannedWorkoutSession(exchange, db)));

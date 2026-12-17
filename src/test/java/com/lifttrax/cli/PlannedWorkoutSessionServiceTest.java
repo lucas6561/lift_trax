@@ -20,6 +20,59 @@ import org.junit.jupiter.api.Test;
 
 class PlannedWorkoutSessionServiceTest {
   @Test
+  void freestyleValidatesTheWholeBlockAndRetriesWithoutCreatingAPlan() throws Exception {
+    var config =
+        new com.lifttrax.db.HostedPostgresConfig(
+            "jdbc:h2:mem:freestyle_"
+                + java.util.UUID.randomUUID()
+                + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+            "",
+            "");
+    var provider = new com.lifttrax.db.HostedPostgresTrainingDataStoreProvider(config);
+    var store = provider.forUser("owner");
+    assertTrue(FreestyleWorkoutHtml.render(store, "owner").contains("Open Exercise Catalog"));
+    store.addLift("Squat", LiftRegion.LOWER, LiftType.SQUAT, List.of(), "A & B");
+    store.addLift("Carry", LiftRegion.LOWER, LiftType.CONDITIONING, List.of(), "");
+    store.setLiftEnabled("Carry", false);
+    String html = FreestyleWorkoutHtml.render(store, "owner");
+    assertTrue(html.contains("A &amp; B"));
+    assertTrue(!html.contains("value='Carry'"));
+    LocalDate date = LocalDate.of(2026, 12, 1);
+    String results =
+        """
+        [{"performedLift":"Squat","sets":[{"metricValue":"5","weight":"185 lb"}]},
+         {"performedLift":"Carry","notes":"outside","warmup":true,"sets":[{"metricType":"time","metricValue":"30","weight":"none"}]}]
+        """;
+    for (String invalid : List.of("[]", results, "[{\"performedLift\":\"Squat\",\"sets\":[]}]")) {
+      assertThrows(
+          IllegalArgumentException.class,
+          () -> PlannedWorkoutSessionService.saveFreestyle(store, date, invalid, "free:finish"));
+    }
+    assertTrue(store.performedHistory().isEmpty());
+    org.junit.jupiter.api.Assertions.assertNull(store.getWorkoutSubmission("free:finish"));
+    store.setLiftEnabled("Carry", true);
+    for (int attempt = 0; attempt < 2; attempt++) {
+      assertEquals(
+          2,
+          PlannedWorkoutSessionService.saveFreestyle(store, date, results, "free:finish")
+              .loggedExecutionCount());
+    }
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            PlannedWorkoutSessionService.saveFreestyle(
+                store, date.plusDays(1), results, "free:finish"));
+    assertEquals(2, store.performedHistory().size());
+    var carry = store.getExecutions("Carry").get(0);
+    assertTrue(carry.warmup());
+    assertEquals(date, carry.date());
+    assertEquals("outside", carry.notes());
+    assertEquals(new SetMetric.TimeSecs(30), carry.sets().get(0).metric());
+    assertTrue(store.listSavedWorkouts().isEmpty());
+    assertTrue(provider.forUser("other").performedHistory().isEmpty());
+  }
+
+  @Test
   void disabledCatalogEntriesFailBeforeAnyWorkoutExecutionIsWritten() throws Exception {
     var config =
         new com.lifttrax.db.HostedPostgresConfig(

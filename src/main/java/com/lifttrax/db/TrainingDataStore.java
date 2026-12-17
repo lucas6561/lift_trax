@@ -83,6 +83,15 @@ public interface TrainingDataStore extends Database {
 
   WorkoutSubmissionReceipt getWorkoutSubmission(String submissionId) throws Exception;
 
+  record WorkoutExecution(String liftName, LiftExecution execution) {}
+
+  /** Save a complete block and its retry receipt together. */
+  default void saveWorkoutBlock(
+      String submissionId, WorkoutSubmissionReceipt receipt, List<WorkoutExecution> entries)
+      throws Exception {
+    throw new UnsupportedOperationException("Workout block transactions require Postgres.");
+  }
+
   void recordWorkoutSubmission(String submissionId, WorkoutSubmissionReceipt receipt)
       throws Exception;
 }
