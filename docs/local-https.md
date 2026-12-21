@@ -209,8 +209,10 @@ pre-start snapshot. A transport rollback does not reverse schema migrations.
 
 Use `https.bat -Action Status` and `https.bat -Action Stop`. The launcher records
 actual JVM/proxy executable paths, IDs, and start times, and stops only matching
-managed processes. Startup failure cleans up its children and retains snapshots
-and certificate files.
+managed processes. Both startup and status probe the sign-in page through the
+local HTTPS proxy. Check `LoginReady` as well as the two process flags. A
+working `/health` endpoint alone can miss a page rendering failure. Startup
+failure cleans up its children and retains snapshots and certificate files.
 
 Restart the HTTPS application from an ordinary Windows terminal with:
 
@@ -222,7 +224,12 @@ Restart pauses automatic recovery, rebuilds the installed application, restarts
 the managed backend/proxy with the same mode, validates database snapshots, then
 resumes automatic recovery even if startup fails. It does not stop a loopback
 development server on port 8080, but refuses an exposed one.
-Use `-SkipBuild -SkipDnsUpdate` to restart the current build and DNS mapping.
+The launcher copies the installed application and dependencies to
+`data/https/app-lib/` before starting Java. This keeps later Gradle builds
+from overwriting files the running server still needs. Use a normal restart
+to deploy changes. With `-SkipBuild -SkipDnsUpdate`, the launcher reuses the
+isolated copy and existing DNS mapping. On an older installation without a
+copy, it initializes one from the existing Gradle installation.
 The batch launcher uses Windows PowerShell to locate PowerShell 7 through PATH,
 the standard installation directory, the saved runtime path, or this checkout's
 registered startup task. PowerShell 7 need not be on the interactive user's PATH.

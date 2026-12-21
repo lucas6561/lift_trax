@@ -103,14 +103,20 @@ switch ($Action) {
         $state = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json
         $proxyRunning = [bool](Get-ManagedProcess $state.Proxy)
         $backendRunning = [bool](Get-ManagedProcess $state.Backend)
+        $site = [uri]$state.Url
+        $trustArguments = if ($state.Mode -eq 'Preview') { @('--cacert', $rootCertificate) } else { @() }
+        $loginReady = $proxyRunning -and $backendRunning -and (Test-HttpsLogin $site.Host $site.Port $trustArguments)
         [pscustomobject]@{
             Url = $state.Url; Mode = $state.Mode
             ProxyRunning = $proxyRunning
             BackendRunning = $backendRunning
+            LoginReady = $loginReady
             BeforeSnapshot = $state.BeforeSnapshot; AfterSnapshot = $state.AfterSnapshot
         }
         if (-not $proxyRunning -or -not $backendRunning) {
             Write-Warning 'Managed HTTPS state is stale. Run .\https.bat -Action Restart to recover DuckDNS HTTPS.'
+        } elseif (-not $loginReady) {
+            Write-Warning 'HTTPS processes are running but the login request failed. Check data/https logs.'
         }
         return
     }
@@ -161,7 +167,6 @@ if ($javaHomeLine.Count -ne 1) { throw 'Could not locate the actual Java runtime
 $script:java = Join-Path ($javaHomeLine[0] -replace '^\s*java.home = ', '') 'bin/java.exe'
 if (-not (Test-Path -LiteralPath $java -PathType Leaf)) { throw 'The actual Java executable does not exist.' }
 $script:nativeAccess = '--enable-native-access=ALL-UNNAMED'
-$script:classpath = Join-Path $repo 'build/install/lift-trax-java/lib/*'
 Push-Location $repo
 $backendProcess = $null
 $proxyProcess = $null
@@ -169,14 +174,11 @@ $proxyEnvironment = @{}
 try {
     if ($isPublic -and -not $SkipDnsUpdate) { Set-DuckDnsLanAddress $siteHost $duckDnsToken $settings.LanAddress }
     if ($Action -eq 'Start') {
-      if ($SkipBuild) {
-          if (-not (Test-Path (Join-Path $repo 'build/install/lift-trax-java/lib/lift-trax-java-*.jar'))) {
-              throw 'No installed application build. Run https.bat -Action Start once first.'
-          }
-      } else {
+      if (-not $SkipBuild) {
           & (Join-Path $repo 'gradlew.bat') --quiet installDist
           if ($LASTEXITCODE -ne 0) { throw 'Application build failed.' }
       }
+      $script:classpath = Get-HttpsClasspath $repo $SkipBuild
       $before = Invoke-Backup 'before-https'
       $backendProcess = Start-HiddenProcess $java @(
         $nativeAccess, "-Dlifttrax.config=$appConfig", '-Dlifttrax.web.bind=127.0.0.1',
@@ -231,6 +233,9 @@ try {
     if ($Action -eq 'Provision') {
         Write-Host "Public certificate issued and validated for $siteHost using normal Windows trust. No client enrollment required."
         return
+    }
+    if (-not (Test-HttpsLogin $siteHost $httpsPort $trustArguments)) {
+        throw 'HTTPS login request failed. Check data/https logs.'
     }
     $after = Invoke-Backup 'after-https'
     & $java $nativeAccess -cp $classpath com.lifttrax.cli.CompareSnapshotsCli $before $after

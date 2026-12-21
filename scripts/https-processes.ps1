@@ -21,6 +21,33 @@ function Get-HttpsRunMode([bool] $ModeWasSpecified, [string] $RequestedMode) {
     return 'Network'
 }
 
+function Get-HttpsClasspath([string] $Repo, [bool] $SkipBuild) {
+    # Java reads resources lazily. Never run from JARs that installDist can overwrite.
+    $source = Join-Path $Repo 'build/install/lift-trax-java/lib'
+    $lib = Join-Path $Repo 'data/https/app-lib'
+    $ready = Join-Path $lib 'ready'
+    if (-not $SkipBuild -or -not (Test-Path -LiteralPath $ready -PathType Leaf)) {
+        # Also bootstrap older installations on their first offline recovery.
+        if (-not (Test-Path -Path (Join-Path $source 'lift-trax-java-*.jar') -PathType Leaf)) {
+            throw 'No installed application build. Run https.bat -Action Start once first.'
+        }
+        New-Item -ItemType Directory -Path $lib -Force | Out-Null
+        if (Test-Path -LiteralPath $ready) { Remove-Item -LiteralPath $ready }
+        Get-ChildItem -LiteralPath $lib -Filter '*.jar' -File | Remove-Item
+        Get-ChildItem -LiteralPath $source -Filter '*.jar' -File | Copy-Item -Destination $lib
+        New-Item -ItemType File -Path $ready | Out-Null
+    }
+    return Join-Path $lib '*'
+}
+
+function Test-HttpsLogin([string] $SiteHost, [int] $Port, [string[]] $TrustArguments) {
+    # Exercise the HTML renderer without submitting credentials or following an OAuth redirect.
+    $result = & curl.exe --silent --noproxy '*' --ssl-revoke-best-effort @TrustArguments `
+        --resolve "${SiteHost}:${Port}:127.0.0.1" --max-time 5 --output NUL --write-out '%{http_code} %{size_download}' `
+        "https://${SiteHost}:$Port/auth/login?returnTo=%2F"
+    return $LASTEXITCODE -eq 0 -and $result -match '^(200 [1-9][0-9]*|303 [0-9]+)$'
+}
+
 function Test-LoopbackListenerAddress([string] $Address) {
     try {
         $parsed = [System.Net.IPAddress]::Parse($Address)

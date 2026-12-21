@@ -16,6 +16,35 @@ Require ($null -eq (Get-ManagedProcess $wrongPath)) 'An unrelated executable was
 Require ((Get-HttpsRunMode $false $null) -eq 'Network') 'Omitted mode did not select DuckDNS network HTTPS.'
 Require ((Get-HttpsRunMode $true 'Network') -eq 'Network') 'Explicit network mode changed.'
 Require ((Get-HttpsRunMode $true 'Preview') -eq 'Preview') 'Explicit preview mode changed.'
+$fixture = Join-Path $PSScriptRoot ("../build/https runtime " + [guid]::NewGuid().ToString('N'))
+$source = Join-Path $fixture 'build/install/lift-trax-java/lib'
+New-Item -ItemType Directory -Path $source -Force | Out-Null
+$jar = Join-Path $source 'lift-trax-java-test.jar'
+Set-Content -LiteralPath $jar 'first'
+Set-Content -LiteralPath (Join-Path $source 'old.jar') 'dependency'
+$live = Split-Path -Parent (Get-HttpsClasspath $fixture $true)
+Set-Content -LiteralPath $jar 'second'
+Remove-Item -LiteralPath (Join-Path $source 'old.jar')
+Require ((Get-Content -LiteralPath (Join-Path $live 'lift-trax-java-test.jar')) -eq 'first') 'A rebuild changed live code.'
+Require (Test-Path -LiteralPath (Join-Path $live 'old.jar')) 'A rebuild removed a live dependency.'
+$recovered = Split-Path -Parent (Get-HttpsClasspath $fixture $true)
+Require ((Get-Content -LiteralPath (Join-Path $recovered 'lift-trax-java-test.jar')) -eq 'first') 'Offline recovery picked up a different build.'
+$updated = Split-Path -Parent (Get-HttpsClasspath $fixture $false)
+Require ((Get-Content -LiteralPath (Join-Path $updated 'lift-trax-java-test.jar')) -eq 'second') 'Restart missed the new build.'
+Require (-not (Test-Path -LiteralPath (Join-Path $updated 'old.jar'))) 'Restart retained a stale dependency.'
+
+function curl.exe { $script:LASTEXITCODE = $script:curlExit; return $script:response }
+$script:curlExit = 0
+foreach ($response in @('200 1024', '303 0')) {
+    Require (Test-HttpsLogin 'test.localhost' 443 @()) "Valid login response rejected: $response"
+}
+foreach ($response in @('200 0', '502 0', '500 1024')) {
+    Require (-not (Test-HttpsLogin 'test.localhost' 443 @())) "Invalid login response accepted: $response"
+}
+$script:curlExit = 18
+$script:response = '200 512'
+Require (-not (Test-HttpsLogin 'test.localhost' 443 @())) 'An incomplete transfer was accepted.'
+
 Require (Test-LoopbackListenerAddress '127.0.0.1') 'IPv4 loopback was rejected.'
 Require (Test-LoopbackListenerAddress '::1') 'IPv6 loopback was rejected.'
 Require (-not (Test-LoopbackListenerAddress '0.0.0.0')) 'IPv4 wildcard was accepted as loopback.'
