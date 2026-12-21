@@ -174,6 +174,10 @@ Before changing the usual address:
    connection as the server. A read-only comparison checks every application row,
    including IDs, ownership, password records, history, saved workouts, and
    submission receipts. Snapshot creation metadata is excluded from comparison.
+   For the upgrade from schema 12 to 13, the first snapshot retains schema 12.
+   The comparison allows the new migration 0013 record and requires both new
+   medley fields to be null on every existing receipt. Use a schema 12 release
+   if you need to restore the pre-upgrade snapshot into an isolated database.
 3. A mismatch aborts startup and retains snapshots for investigation. Legitimate
    concurrent writes can also cause a mismatch; avoid user writes during this
    short window. Never dismiss a difference just because row counts match.

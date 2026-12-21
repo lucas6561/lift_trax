@@ -23,8 +23,7 @@ public final class PostgresSnapshotRecovery {
       throws Exception {
     Instant started = Instant.now();
     // Validate before opening or creating anything in the destination.
-    PostgresSqliteBackupService.ValidationResult validation =
-        PostgresSqliteBackupService.validate(artifact);
+    var validation = validateForRestore(artifact);
     try (Connection source =
             DriverManager.getConnection("jdbc:sqlite:" + artifact.toAbsolutePath());
         Connection target =
@@ -77,6 +76,16 @@ public final class PostgresSnapshotRecovery {
             "Recovery failed; do not enable traffic to the isolated target.", e);
       }
     }
+  }
+
+  private static PostgresSqliteBackupService.ValidationResult validateForRestore(Path artifact)
+      throws Exception {
+    var validation = PostgresSqliteBackupService.validate(artifact);
+    if (validation.postgresSchemaVersion() != PostgresSchemaMigrator.currentVersion()) {
+      throw new IllegalStateException(
+          "Restore requires a snapshot matching the application schema version.");
+    }
+    return validation;
   }
 
   private static void requireEmptyTarget(Connection target) throws Exception {

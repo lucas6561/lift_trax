@@ -17,13 +17,28 @@ public final class PostgresSnapshotComparison {
   public static void requireIdentical(Path before, Path after) throws Exception {
     var baseline = PostgresSqliteBackupService.validate(before);
     var current = PostgresSqliteBackupService.validate(after);
-    if (!baseline.rowCounts().equals(current.rowCounts())) {
-      throw new IllegalStateException("Application table counts differ between snapshots.");
+    boolean medleyUpgrade =
+        baseline.postgresSchemaVersion() == 12 && current.postgresSchemaVersion() == 13;
+    if (!medleyUpgrade && baseline.postgresSchemaVersion() != current.postgresSchemaVersion()) {
+      throw new IllegalStateException("Incompatible snapshot schema versions.");
     }
     try (Connection first = openReadOnly(before);
         Connection second = openReadOnly(after)) {
       for (String table : baseline.rowCounts().keySet()) {
-        compareTable(first, second, table);
+        String beforeQuery = "SELECT * FROM " + table;
+        String afterQuery = beforeQuery;
+        // Migration 0013 adds exactly one validated ledger entry and two nullable fields.
+        if (medleyUpgrade && PostgresSchemaMigrator.MIGRATIONS_TABLE.equals(table)) {
+          afterQuery += " WHERE version <> 13";
+        }
+        if (medleyUpgrade && "workout_submission_receipts".equals(table)) {
+          String receipts =
+              "SELECT "
+                  + String.join(", ", PostgresSqliteBackupService.receiptTable(false).columns());
+          beforeQuery = receipts + ", NULL, NULL FROM workout_submission_receipts";
+          afterQuery = receipts + ", medley_json, medley_links FROM workout_submission_receipts";
+        }
+        compareTable(first, second, table, beforeQuery, afterQuery);
       }
     }
   }
@@ -33,18 +48,21 @@ public final class PostgresSnapshotComparison {
         "jdbc:sqlite:" + path.toAbsolutePath().normalize().toUri() + "?mode=ro");
   }
 
-  private static void compareTable(Connection first, Connection second, String table)
+  private static void compareTable(
+      Connection first, Connection second, String table, String beforeQuery, String afterQuery)
       throws SQLException {
-    int count = columnCount(first, table);
+    int count = columnCount(first, beforeQuery);
+    if (count != columnCount(second, afterQuery)) {
+      throw changed(table);
+    }
     try (Statement firstStatement = first.createStatement();
         Statement secondStatement = second.createStatement()) {
       String order =
           IntStream.rangeClosed(1, count)
               .mapToObj(Integer::toString)
               .collect(Collectors.joining(","));
-      String query = "SELECT * FROM " + table + " ORDER BY " + order;
-      try (ResultSet before = firstStatement.executeQuery(query);
-          ResultSet after = secondStatement.executeQuery(query)) {
+      try (ResultSet before = firstStatement.executeQuery(beforeQuery + " ORDER BY " + order);
+          ResultSet after = secondStatement.executeQuery(afterQuery + " ORDER BY " + order)) {
         while (before.next()) {
           if (!after.next()) {
             throw changed(table);
@@ -62,9 +80,9 @@ public final class PostgresSnapshotComparison {
     }
   }
 
-  private static int columnCount(Connection connection, String table) throws SQLException {
+  private static int columnCount(Connection connection, String query) throws SQLException {
     try (Statement statement = connection.createStatement();
-        ResultSet columns = statement.executeQuery("SELECT * FROM " + table + " LIMIT 0")) {
+        ResultSet columns = statement.executeQuery(query + " LIMIT 0")) {
       return columns.getMetaData().getColumnCount();
     }
   }

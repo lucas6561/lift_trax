@@ -85,13 +85,15 @@ public final class PostgresSqliteBackupService {
       try {
         try (Connection target = DriverManager.getConnection("jdbc:sqlite:" + temporaryPath)) {
           target.setAutoCommit(false);
-          createBackupSchema(target);
-          for (TableSpec table : APPLICATION_TABLES) {
+          int version = SnapshotIntegrity.snapshotVersion(source);
+          List<TableSpec> tables = version == 12 ? preMedleyTables(source) : APPLICATION_TABLES;
+          createBackupSchema(target, tables);
+          for (TableSpec table : tables) {
             observer.beforeTable(table.name());
             long copied = copyTable(source, target, table);
             sourceCounts.put(table.name(), copied);
           }
-          writeMetadata(target, createdAt, sourceCounts);
+          writeMetadata(target, createdAt, sourceCounts, version);
           target.commit();
         }
         ValidationResult validation = validate(temporaryPath, sourceCounts);
@@ -156,13 +158,6 @@ public final class PostgresSqliteBackupService {
       if (formatVersion != FORMAT_VERSION) {
         throw new IllegalStateException("Unsupported backup format version: " + formatVersion);
       }
-      if (schemaVersion != PostgresSchemaMigrator.currentVersion()) {
-        throw new IllegalStateException(
-            "Backup schema version "
-                + schemaVersion
-                + " does not match application schema version "
-                + PostgresSchemaMigrator.currentVersion());
-      }
       for (TableSpec table : APPLICATION_TABLES) {
         if (!expectedCounts.containsKey(table.name())) {
           throw new IllegalStateException(
@@ -181,15 +176,16 @@ public final class PostgresSqliteBackupService {
         }
         actualCounts.put(table.name(), actual);
       }
-      SnapshotIntegrity.validate(connection);
+      SnapshotIntegrity.validate(connection, schemaVersion);
       return new ValidationResult(
           formatVersion, schemaVersion, Map.copyOf(actualCounts), createdAtUtc);
     }
   }
 
-  private static void createBackupSchema(Connection connection) throws SQLException {
+  private static void createBackupSchema(Connection connection, List<TableSpec> tables)
+      throws SQLException {
     try (Statement statement = connection.createStatement()) {
-      for (TableSpec table : APPLICATION_TABLES) {
+      for (TableSpec table : tables) {
         statement.execute(table.createSql());
       }
       statement.execute(
@@ -241,15 +237,13 @@ public final class PostgresSqliteBackupService {
   }
 
   private static void writeMetadata(
-      Connection connection, String createdAt, Map<String, Long> sourceCounts) throws SQLException {
+      Connection connection, String createdAt, Map<String, Long> sourceCounts, int schemaVersion)
+      throws SQLException {
     try (PreparedStatement statement =
         connection.prepareStatement(
             "INSERT INTO lifttrax_backup_metadata (metadata_key, metadata_value) VALUES (?, ?)")) {
       insertMetadata(statement, "format_version", Integer.toString(FORMAT_VERSION));
-      insertMetadata(
-          statement,
-          "postgres_schema_version",
-          Integer.toString(PostgresSchemaMigrator.currentVersion()));
+      insertMetadata(statement, "postgres_schema_version", Integer.toString(schemaVersion));
       insertMetadata(statement, "created_at_utc", createdAt);
     }
     try (PreparedStatement statement =
@@ -310,9 +304,13 @@ public final class PostgresSqliteBackupService {
   }
 
   static List<TableSpec> applicationTables() {
+    return applicationTables(true);
+  }
+
+  private static List<TableSpec> applicationTables(boolean includeMedleys) {
     List<TableSpec> tables = new ArrayList<>();
     tables.addAll(identityTables());
-    tables.addAll(trainingTables());
+    tables.addAll(trainingTables(includeMedleys));
     tables.addAll(importTables());
     return List.copyOf(tables);
   }
@@ -346,7 +344,7 @@ public final class PostgresSqliteBackupService {
             "created_at"));
   }
 
-  private static List<TableSpec> trainingTables() {
+  private static List<TableSpec> trainingTables(boolean includeMedleys) {
     return List.of(
         table(
             "exercise_catalog_entries",
@@ -396,18 +394,7 @@ public final class PostgresSqliteBackupService {
             "weight",
             "rpe",
             "missed"),
-        table(
-            "workout_submission_receipts",
-            "CREATE TABLE workout_submission_receipts (lifter_profile_id TEXT NOT NULL, submission_id TEXT NOT NULL, payload_fingerprint TEXT NOT NULL, logged_execution_count INTEGER NOT NULL, skipped_exercises INTEGER NOT NULL, skipped_sets INTEGER NOT NULL, medley_json TEXT, medley_links TEXT, created_at TEXT NOT NULL, PRIMARY KEY (lifter_profile_id, submission_id))",
-            "lifter_profile_id",
-            "submission_id",
-            "payload_fingerprint",
-            "logged_execution_count",
-            "skipped_exercises",
-            "skipped_sets",
-            "medley_json",
-            "medley_links",
-            "created_at"),
+        receiptTable(includeMedleys),
         table(
             "saved_workouts",
             "CREATE TABLE saved_workouts (id TEXT PRIMARY KEY, lifter_profile_id TEXT NOT NULL, name TEXT NOT NULL, workout_json TEXT NOT NULL, created_at TEXT NOT NULL)",
@@ -416,6 +403,40 @@ public final class PostgresSqliteBackupService {
             "name",
             "workout_json",
             "created_at"));
+  }
+
+  private static List<TableSpec> preMedleyTables(Connection source) throws SQLException {
+    // A missing migration record alone must never cause existing medley data to be omitted.
+    try (Statement statement = source.createStatement();
+        ResultSet rows =
+            statement.executeQuery("SELECT * FROM workout_submission_receipts WHERE 1 = 0")) {
+      if (rows.getMetaData().getColumnCount() != receiptTable(false).columns().size()) {
+        throw new IllegalStateException("Receipt columns do not match migration 0012.");
+      }
+    }
+    return applicationTables(false);
+  }
+
+  static TableSpec receiptTable(boolean includeMedleys) {
+    List<String> columns =
+        new ArrayList<>(
+            List.of(
+                "lifter_profile_id",
+                "submission_id",
+                "payload_fingerprint",
+                "logged_execution_count",
+                "skipped_exercises",
+                "skipped_sets"));
+    if (includeMedleys) {
+      columns.addAll(List.of("medley_json", "medley_links"));
+    }
+    columns.add("created_at");
+    return new TableSpec(
+        "workout_submission_receipts",
+        List.copyOf(columns),
+        "CREATE TABLE workout_submission_receipts (lifter_profile_id TEXT NOT NULL, submission_id TEXT NOT NULL, payload_fingerprint TEXT NOT NULL, logged_execution_count INTEGER NOT NULL, skipped_exercises INTEGER NOT NULL, skipped_sets INTEGER NOT NULL, "
+            + (includeMedleys ? "medley_json TEXT, medley_links TEXT, " : "")
+            + "created_at TEXT NOT NULL, PRIMARY KEY (lifter_profile_id, submission_id))");
   }
 
   private static List<TableSpec> importTables() {

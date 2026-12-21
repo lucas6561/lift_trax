@@ -10,11 +10,17 @@ final class SnapshotIntegrity {
   private SnapshotIntegrity() {}
 
   static void validate(Connection connection) throws Exception {
+    validate(connection, PostgresSchemaMigrator.currentVersion());
+  }
+
+  static void validate(Connection connection, int schemaVersion) throws Exception {
     validateSqlite(connection);
     validateRelationships(connection);
     validateCatalogRows(connection);
     validatePerformedRows(connection);
-    validateMigrations(connection);
+    if (snapshotVersion(connection) != schemaVersion) {
+      throw new IllegalStateException("Snapshot schema version does not match migration history.");
+    }
     validateSavedWorkouts(connection);
   }
 
@@ -103,7 +109,7 @@ final class SnapshotIntegrity {
     }
   }
 
-  private static void validateMigrations(Connection connection) throws Exception {
+  static int snapshotVersion(Connection connection) throws Exception {
     try (Statement statement = connection.createStatement();
         ResultSet rows =
             statement.executeQuery(
@@ -118,9 +124,12 @@ final class SnapshotIntegrity {
         }
         expected++;
       }
-      if (expected - 1 != PostgresSchemaMigrator.currentVersion()) {
+      int version = expected - 1;
+      int current = PostgresSchemaMigrator.currentVersion();
+      if (version != current && !(version == 12 && current == 13)) {
         throw new IllegalStateException("Unsupported migration history.");
       }
+      return version;
     }
   }
 
