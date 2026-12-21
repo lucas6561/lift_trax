@@ -5,9 +5,17 @@ import static com.lifttrax.cli.WebServerCli.*;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
 
-/** Serves PWA assets and health responses. */
+/** Serves public assets and health responses. */
 final class WebAssetRoutes {
   private WebAssetRoutes() {}
+
+  static void handlePicoCss(HttpExchange exchange) throws IOException {
+    exchange.getResponseHeaders().set("Cache-Control", "private, max-age=86400");
+    sendContent(
+        exchange,
+        "text/css; charset=utf-8",
+        ClasspathText.read("/META-INF/resources/webjars/picocss__pico/2.1.1/css/pico.min.css"));
+  }
 
   static void handleManifest(HttpExchange exchange) throws IOException {
     sendContent(

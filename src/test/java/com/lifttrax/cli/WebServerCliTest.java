@@ -156,8 +156,25 @@ class WebServerCliTest {
                   .openConnection();
       assertEquals(200, manifest.getResponseCode());
       assertTrue(new String(manifest.getInputStream().readAllBytes()).contains("\"LiftTrax\""));
+
+      assertBundledStylesheet(server.port());
     } finally {
       Files.deleteIfExists(dbPath);
+    }
+  }
+
+  private static void assertBundledStylesheet(int port) throws Exception {
+    String page = WebHtml.wrapPage("Test", "");
+    assertTrue(page.contains("rel='stylesheet' href='/pico.min.css'"));
+    assertFalse(page.contains("cdn.jsdelivr.net"));
+    HttpURLConnection css =
+        (HttpURLConnection)
+            URI.create("http://127.0.0.1:" + port + "/pico.min.css").toURL().openConnection();
+    assertEquals(200, css.getResponseCode());
+    assertEquals("text/css; charset=utf-8", css.getContentType());
+    assertFalse(css.getHeaderField("Content-Security-Policy").contains("cdn.jsdelivr.net"));
+    try (var input = css.getInputStream()) {
+      assertTrue(new String(input.readAllBytes()).contains("--pico-primary"));
     }
   }
 

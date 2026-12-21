@@ -20,6 +20,8 @@ final class WebRouteRegistry {
   private static void registerPublic(
       HttpServer server, TrainingDataStoreProvider db, WebAuth auth) {
     WebRequestSecurity.register(
+        server, "/pico.min.css", Set.of("GET"), WebAssetRoutes::handlePicoCss);
+    WebRequestSecurity.register(
         server, "/manifest.webmanifest", Set.of("GET"), WebAssetRoutes::handleManifest);
     WebRequestSecurity.register(
         server, "/service-worker.js", Set.of("GET"), WebAssetRoutes::handleServiceWorker);

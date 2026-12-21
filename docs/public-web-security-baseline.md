@@ -52,8 +52,8 @@ use `Secure` when hosted auth mode enables secure cookies.
 
 The wrapper applies these headers:
 
-- `Content-Security-Policy` limiting resources to self, the current Pico CSS
-  CDN, inline styles/scripts required by the existing renderer, data images,
+- `Content-Security-Policy` limiting resources to self (including the bundled
+  Pico CSS), inline styles/scripts required by the existing renderer, data images,
   same-origin forms, and no embedding by other sites;
 - `X-Content-Type-Options: nosniff`;
 - `X-Frame-Options: DENY`;

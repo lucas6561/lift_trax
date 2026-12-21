@@ -13,7 +13,7 @@ final class WebHtml {
               <title>%s</title>
               <link rel='manifest' href='/manifest.webmanifest'/>
               <link rel='icon' href='/pwa-icon.svg' type='image/svg+xml'/>
-              <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css'/>
+              <link rel='stylesheet' href='/pico.min.css'/>
               <style>
             %s
               </style>
