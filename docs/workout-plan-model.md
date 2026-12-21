@@ -9,6 +9,10 @@ LiftTrax separates workout planning into three durable concepts:
 This split lets the app regenerate or revise future training without rewriting
 old completed history.
 
+## Strongman medleys
+
+[Medleys](medleys.md) are ordered planned blocks. The saved workout library holds reusable copies. A completed block retains its own course snapshot, timing and station results, with one ordinary execution per performed station.
+
 ## Model Layers
 
 | Layer | Purpose | Current artifact | Persistence role |

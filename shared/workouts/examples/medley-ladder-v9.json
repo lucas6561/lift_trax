@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 9,
+  "metadata": {
+    "name": "Deadlift ladder",
+    "description": "Strongman training",
+    "totalWeeks": 1,
+    "tags": [
+      "medley"
+    ]
+  },
+  "source": {
+    "kind": "manual",
+    "generator": "LiftTrax",
+    "programName": "Deadlift ladder",
+    "programSchemaVersion": null,
+    "generatedAt": "2026-12-21T09:00:00Z"
+  },
+  "weeks": [
+    {
+      "weekNumber": 1,
+      "days": [
+        {
+          "dayOfWeek": "MONDAY",
+          "title": "Deadlift ladder",
+          "blocks": [
+            {
+              "order": 1,
+              "title": "Deadlift ladder",
+              "blockType": "medley",
+              "warmup": false,
+              "rounds": 3,
+              "medley": {
+                "scoring": "total_active",
+                "timeLimitSeconds": null,
+                "transitionRestSeconds": 0,
+                "roundRest": {
+                  "minimumSeconds": 120,
+                  "maximumSeconds": 180
+                },
+                "rpeCap": 8
+              },
+              "exercises": [
+                {
+                  "name": "Deadlift",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "total",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "reps",
+                      "reps": 3,
+                      "weight": "275 lb",
+                      "deload": false
+                    },
+                    {
+                      "setNumber": 2,
+                      "metricType": "reps",
+                      "reps": 3,
+                      "weight": "295 lb",
+                      "deload": false
+                    },
+                    {
+                      "setNumber": 3,
+                      "metricType": "reps",
+                      "reps": 3,
+                      "weight": "315 lb",
+                      "deload": false
+                    }
+                  ]
+                },
+                {
+                  "name": "Axle Deadlift",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "total",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "reps",
+                      "reps": 3,
+                      "weight": "225 lb",
+                      "deload": false
+                    },
+                    {
+                      "setNumber": 2,
+                      "metricType": "reps",
+                      "reps": 3,
+                      "weight": "245 lb",
+                      "deload": false
+                    },
+                    {
+                      "setNumber": 3,
+                      "metricType": "reps",
+                      "reps": 3,
+                      "weight": "275 lb",
+                      "deload": false
+                    }
+                  ]
+                }
+              ],
+              "notes": [
+                "Follow the sequence in order."
+              ]
+            }
+          ],
+          "notes": []
+        }
+      ]
+    }
+  ],
+  "completedWorkouts": []
+}

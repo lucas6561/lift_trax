@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Converts generated LiftTrax waves into workout file format v1. */
+/** Converts generated LiftTrax waves into workout latest file format. */
 public final class PlannedWorkoutExporter {
   private PlannedWorkoutExporter() {}
 

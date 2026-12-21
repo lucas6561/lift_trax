@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const expected = ['add-execution', 'freestyle', 'lift-import', 'page-actions', 'planned-session', 'preview-weeks',
+const expected = ['add-execution', 'freestyle', 'lift-import', 'medley', 'medley-editor', 'page-actions', 'planned-session', 'preview-weeks',
   'resume', 'resume-panel', 'saved-session', 'service-worker', 'service-worker-registration', 'session-block-peek', 'session-guidance', 'tabbed-layout', 'work-along', 'workout-import'];
 test('every maintained browser script belongs to the documented coverage inventory', () => {
   const actual = readdirSync('src/main/resources/com/lifttrax/cli/browser').map(name => name.replace(/\.js$/, '')).sort();

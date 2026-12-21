@@ -55,7 +55,8 @@ Constraints:
 conditioning limits, progression preferences, or coaching rules.]
 
 Workout requirements:
-- Use source.kind "ai".
+- Use schemaVersion 9 and source.kind "ai".
+- For a medley, follow the station and round rules below.
 - Keep completedWorkouts as an empty array.
 - Include weeks, days, blocks, exercises, and plannedSets in the order the
   athlete should train them.
@@ -82,6 +83,29 @@ Workout requirements:
 - Prefer exact exercise names from the available exercise list when provided.
 - Make every training day complete enough to preview and train in LiftTrax.
 ```
+
+## Generating a strongman medley
+
+Use `blockType: "medley"`, a nonblank title, a unique day block order,
+positive integer `rounds`, a `medley` object and at least two ordered exercises.
+Repeat names when the same lift appears twice. Use the existing catalog
+names, notes and substitutionOptions. Never add a lift for the whole event.
+Use one planned set per station to repeat the course, or supply exactly one
+per round in round order. Number these starting at 1. Three rounds of two
+stations always produce six performances. Choose exactly one positive target
+per set. Use reps, reps_lr, reps_range, distance_feet or time_seconds.
+For distance per side, set `perSide: true` on the exercise. Use `loadBasis`
+of total, per_hand or per_implement. Preserve literal weight strings including
+left|right loads, bands and chains. Do not infer weights from the examples.
+
+Use `medley.roundRest` for the inclusive minimumSeconds and maximumSeconds
+between rounds. Use `transitionRestSeconds` for planned transitions, default 0.
+Set optional `rpeCap` (0–10) and positive integer `timeLimitSeconds` on medley.
+Choose scoring from completion, fastest_round, total_active or max_work.
+Always give max_work a time limit. See the [complete examples](medleys.md).
+For future programming, read the exported medley snapshots alongside the linked
+lift executions. Compare equivalent courses and review partial distances,
+time caps, actual loads, RPE, rest and substitutions. Count each lift only once.
 
 ## Before Import
 
@@ -120,7 +144,7 @@ same schema instead of manually editing large sections by hand.
 
 A valid planned-workout example lives at:
 
-- `shared/workouts/examples/conjugate-wave-v8.json`
+- `shared/workouts/examples/conjugate-wave-v9.json`
 
 That example shows the same importable planned-workout shape: metadata, source,
 weeks, days, blocks, exercise details, planned set targets with percentage

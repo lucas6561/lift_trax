@@ -28,8 +28,8 @@ class SchemaVersionsTest {
 
   @Test
   void plannedWorkoutCatalogKeepsEveryPublishedSnapshotAvailable() {
-    assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8), PlannedWorkoutSchemaVersions.supported());
-    assertEquals(8, PlannedWorkoutSchemaVersions.latest());
+    assertEquals(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9), PlannedWorkoutSchemaVersions.supported());
+    assertEquals(9, PlannedWorkoutSchemaVersions.latest());
     assertTrue(PlannedWorkoutSchemaVersions.supports(1));
     assertTrue(PlannedWorkoutSchemaVersions.supports(8));
     assertFalse(PlannedWorkoutSchemaVersions.supports(0));

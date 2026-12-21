@@ -331,6 +331,10 @@ final class PlannedWorkoutSessionHtml {
         .append(WebHtml.escapeHtml(PlannedWorkoutText.blockMeta(block)))
         .append("</p></header>");
     appendNotes(html, block.notes());
+    if (block.medley() != null) {
+      html.append(MedleyHtml.session(block, localLiftNames, history)).append("</section>");
+      return;
+    }
     for (int exerciseIndex = 0; exerciseIndex < block.exercises().size(); exerciseIndex++) {
       String key = block.order() + ":" + exerciseIndex;
       appendExercise(
@@ -633,6 +637,7 @@ final class PlannedWorkoutSessionHtml {
   private static void appendScript(StringBuilder html) {
     html.append(ClasspathText.script("session-guidance"))
         .append(ClasspathText.script("session-block-peek"))
+        .append(ClasspathText.script("medley"))
         .append(ClasspathText.script("planned-session"));
   }
 

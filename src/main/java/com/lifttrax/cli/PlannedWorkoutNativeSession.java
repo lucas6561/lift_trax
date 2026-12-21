@@ -76,6 +76,9 @@ final class PlannedWorkoutNativeSession {
     var json = new ObjectMapper();
     var results = json.createArrayNode();
     for (var item : PlannedWorkoutSessionService.plannedExercises(day)) {
+      if (item.block().medley() != null) {
+        continue;
+      }
       String prefix = "native-" + item.key() + "-";
       String state = form.getOrDefault(prefix + "state", "skipped");
       var result = results.addObject();

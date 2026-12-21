@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 9,
+  "metadata": {
+    "name": "Moving medley",
+    "description": "Strongman training",
+    "totalWeeks": 1,
+    "tags": [
+      "medley"
+    ]
+  },
+  "source": {
+    "kind": "manual",
+    "generator": "LiftTrax",
+    "programName": "Moving medley",
+    "programSchemaVersion": null,
+    "generatedAt": "2026-12-21T09:00:00Z"
+  },
+  "weeks": [
+    {
+      "weekNumber": 1,
+      "days": [
+        {
+          "dayOfWeek": "MONDAY",
+          "title": "Moving medley",
+          "blocks": [
+            {
+              "order": 1,
+              "title": "Moving medley",
+              "blockType": "medley",
+              "warmup": false,
+              "rounds": 1,
+              "medley": {
+                "scoring": "max_work",
+                "timeLimitSeconds": 90,
+                "transitionRestSeconds": 0,
+                "roundRest": {
+                  "minimumSeconds": 120,
+                  "maximumSeconds": 180
+                },
+                "rpeCap": 8
+              },
+              "exercises": [
+                {
+                  "name": "Farmer Carry",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "per_hand",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "distance_feet",
+                      "distanceFeet": 50,
+                      "deload": false
+                    }
+                  ]
+                },
+                {
+                  "name": "Sandbag Carry",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "total",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "distance_feet",
+                      "distanceFeet": 50,
+                      "deload": false
+                    }
+                  ]
+                },
+                {
+                  "name": "Backward Sled Drag",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "total",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "distance_feet",
+                      "distanceFeet": 50,
+                      "deload": false
+                    }
+                  ]
+                }
+              ],
+              "notes": [
+                "Follow the sequence in order."
+              ]
+            }
+          ],
+          "notes": []
+        }
+      ]
+    }
+  ],
+  "completedWorkouts": []
+}

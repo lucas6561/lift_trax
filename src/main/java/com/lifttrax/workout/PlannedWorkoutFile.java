@@ -30,6 +30,7 @@ public record PlannedWorkoutFile(
     validateLoadGuidanceVersion(schemaVersion, weeks);
     validatePlannedWeight(schemaVersion, weeks);
     validateLoadReference(schemaVersion, weeks);
+    Medley.validateFile(schemaVersion, weeks, completedWorkouts);
   }
 
   public record PlannedWorkoutMetadata(
@@ -87,7 +88,19 @@ public record PlannedWorkoutFile(
       Integer rounds,
       boolean warmup,
       List<PlannedExercise> exercises,
-      List<String> notes) {
+      List<String> notes,
+      @JsonInclude(JsonInclude.Include.NON_NULL) Medley medley) {
+    public PlannedWorkoutBlock(
+        int order,
+        String title,
+        String blockType,
+        Integer rounds,
+        boolean warmup,
+        List<PlannedExercise> exercises,
+        List<String> notes) {
+      this(order, title, blockType, rounds, warmup, exercises, notes, null);
+    }
+
     public PlannedWorkoutBlock {
       if (order < 1) {
         throw new IllegalArgumentException("block.order must be greater than 0");
@@ -98,6 +111,7 @@ public record PlannedWorkoutFile(
         throw new IllegalArgumentException("block.rounds must be positive when present");
       }
       exercises = copyRequired(exercises, "block.exercises");
+      Medley.validateBlock(blockType, rounds, exercises, medley);
       notes = copyOptional(notes);
     }
   }
@@ -109,7 +123,24 @@ public record PlannedWorkoutFile(
       List<String> muscles,
       List<PlannedSetTarget> plannedSets,
       String notes,
-      List<String> substitutionOptions) {
+      List<String> substitutionOptions,
+      @JsonInclude(JsonInclude.Include.NON_NULL) String loadBasis,
+      @JsonInclude(JsonInclude.Include.NON_DEFAULT) boolean perSide) {
+    public PlannedExercise(
+        String name,
+        String region,
+        String type,
+        List<String> muscles,
+        List<PlannedSetTarget> plannedSets,
+        String notes,
+        List<String> substitutionOptions) {
+      this(name, region, type, muscles, plannedSets, notes, substitutionOptions, null, false);
+    }
+
+    public PlannedSetTarget target(int round) {
+      return plannedSets.get(plannedSets.size() == 1 ? 0 : round - 1);
+    }
+
     public PlannedExercise {
       name = requiredText(name, "exercise.name");
       muscles = copyOptional(muscles);
@@ -292,7 +323,18 @@ public record PlannedWorkoutFile(
       String dayOfWeek,
       String completedAt,
       List<CompletedExerciseResult> exercises,
-      String notes) {
+      String notes,
+      @JsonInclude(JsonInclude.Include.NON_NULL) MedleyResult medley) {
+    public CompletedWorkout(
+        String completionId,
+        int weekNumber,
+        String dayOfWeek,
+        String completedAt,
+        List<CompletedExerciseResult> exercises,
+        String notes) {
+      this(completionId, weekNumber, dayOfWeek, completedAt, exercises, notes, null);
+    }
+
     public CompletedWorkout {
       completionId = requiredText(completionId, "completedWorkout.completionId");
       if (weekNumber < 1) {

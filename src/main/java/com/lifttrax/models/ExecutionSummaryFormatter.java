@@ -53,7 +53,7 @@ public final class ExecutionSummaryFormatter {
     return " (" + String.join(", ", tags) + ")";
   }
 
-  private static String formatMetric(SetMetric metric) {
+  public static String formatMetric(SetMetric metric) {
     if (metric instanceof SetMetric.Reps reps) {
       return reps.reps() + " reps";
     }

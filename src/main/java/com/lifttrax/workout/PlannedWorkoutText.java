@@ -19,6 +19,9 @@ public final class PlannedWorkoutText {
     if (block.rounds() != null) {
       parts.add(block.rounds() + " rounds");
     }
+    if (block.medley() != null) {
+      parts.add(block.medley().description());
+    }
     if (block.warmup()) {
       parts.add("warm-up");
     }
@@ -27,6 +30,12 @@ public final class PlannedWorkoutText {
 
   public static String exerciseDetails(PlannedWorkoutFile.PlannedExercise exercise) {
     List<String> details = new ArrayList<>();
+    if (exercise.loadBasis() != null) {
+      details.add(exercise.loadBasis().replace('_', ' '));
+    }
+    if (exercise.perSide()) {
+      details.add("distance per side");
+    }
     if (exercise.region() != null && !exercise.region().isBlank()) {
       details.add(exercise.region());
     }
@@ -37,6 +46,22 @@ public final class PlannedWorkoutText {
       details.add(join(exercise.muscles()));
     }
     return join(details);
+  }
+
+  public static String targets(
+      PlannedWorkoutFile.PlannedWorkoutBlock block, PlannedWorkoutFile.PlannedExercise exercise) {
+    var sets = exercise.plannedSets();
+    if (block.medley() == null) {
+      return plannedSets(sets);
+    }
+    if (sets.size() == 1) {
+      return "Every round · " + plannedSet(sets.get(0));
+    }
+    List<String> targets = new ArrayList<>();
+    for (int i = 0; i < sets.size(); i++) {
+      targets.add("Round " + (i + 1) + " · " + plannedSet(sets.get(i)));
+    }
+    return String.join(" / ", targets);
   }
 
   public static String plannedSets(List<PlannedWorkoutFile.PlannedSetTarget> sets) {

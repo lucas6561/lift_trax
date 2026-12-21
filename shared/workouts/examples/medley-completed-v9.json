@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 9,
+  "metadata": {
+    "name": "Carry and drag",
+    "description": "Strongman training",
+    "totalWeeks": 1,
+    "tags": [
+      "medley"
+    ]
+  },
+  "source": {
+    "kind": "manual",
+    "generator": "LiftTrax",
+    "programName": "Carry and drag",
+    "programSchemaVersion": null,
+    "generatedAt": "2026-12-21T09:00:00Z"
+  },
+  "weeks": [
+    {
+      "weekNumber": 1,
+      "days": [
+        {
+          "dayOfWeek": "MONDAY",
+          "title": "Carry and drag",
+          "blocks": [
+            {
+              "order": 1,
+              "title": "Carry and drag",
+              "blockType": "medley",
+              "warmup": false,
+              "rounds": 2,
+              "medley": {
+                "scoring": "max_work",
+                "timeLimitSeconds": 90,
+                "transitionRestSeconds": 0,
+                "roundRest": {
+                  "minimumSeconds": 120,
+                  "maximumSeconds": 180
+                },
+                "rpeCap": 8
+              },
+              "exercises": [
+                {
+                  "name": "Farmer Carry",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "per_hand",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "distance_feet",
+                      "distanceFeet": 50,
+                      "weight": "150lb|150lb",
+                      "deload": false
+                    }
+                  ]
+                },
+                {
+                  "name": "Backward Sled Drag",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "total",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "distance_feet",
+                      "distanceFeet": 50,
+                      "weight": "135 lb",
+                      "deload": false
+                    }
+                  ]
+                }
+              ],
+              "notes": [
+                "Follow the sequence in order."
+              ]
+            }
+          ],
+          "notes": []
+        }
+      ]
+    }
+  ],
+  "completedWorkouts": [
+    {
+      "completionId": "example:block:0",
+      "weekNumber": 1,
+      "dayOfWeek": "MONDAY",
+      "completedAt": "2026-12-21T10:05:00Z",
+      "exercises": [],
+      "notes": "",
+      "medley": {
+        "blockOrder": 1,
+        "trainingDate": "2026-12-21",
+        "rounds": [
+          {
+            "roundNumber": 1,
+            "startMs": 1797847200000,
+            "finishMs": 1797847260000,
+            "elapsedMs": 60000,
+            "restBeforeMs": 0,
+            "rpe": 8,
+            "notes": "",
+            "complete": true,
+            "exercises": [
+              {
+                "performedLift": "Farmer Carry",
+                "status": "complete",
+                "weight": "150lb|150lb",
+                "value": 50,
+                "left": null,
+                "right": null,
+                "rpe": null,
+                "splitMs": 30000
+              },
+              {
+                "performedLift": "Backward Sled Drag",
+                "status": "complete",
+                "weight": "135 lb",
+                "value": 50,
+                "left": null,
+                "right": null,
+                "rpe": null,
+                "splitMs": null
+              }
+            ]
+          },
+          {
+            "roundNumber": 2,
+            "startMs": 1797847380000,
+            "finishMs": 1797847470000,
+            "elapsedMs": 90000,
+            "restBeforeMs": 120000,
+            "rpe": 8,
+            "notes": "",
+            "complete": false,
+            "exercises": [
+              {
+                "performedLift": "Farmer Carry",
+                "status": "complete",
+                "weight": "150lb|150lb",
+                "value": 50,
+                "left": null,
+                "right": null,
+                "rpe": null,
+                "splitMs": 30000
+              },
+              {
+                "performedLift": "Backward Sled Drag",
+                "status": "partial",
+                "weight": "135 lb",
+                "value": 25,
+                "left": null,
+                "right": null,
+                "rpe": null,
+                "splitMs": null
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

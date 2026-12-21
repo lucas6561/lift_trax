@@ -4,8 +4,8 @@ LiftTrax can export the configured user's complete execution history as
 versioned JSON or human-readable text. JSON is the default for
 `--executions-only`.
 
-The current version 2 schema is
-`shared/executions/schema/execution-dump.schema.v2.json`. The matching
+The current version 3 schema is
+`shared/executions/schema/execution-dump.schema.v3.json`. The matching
 `execution-dump.schema.latest.json` path follows the newest version when the
 format evolves.
 
@@ -33,11 +33,14 @@ Export an inclusive date range:
 All commands are scoped to the resolved CLI user. `--user <username-or-id>`
 overrides the machine-local default for one invocation.
 
+Version 3 includes [medley snapshots](medleys.md) for the selected dates. The ordinary execution count already includes performed stations.
+
 ## JSON document
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
+  "medleys": [],
   "dateRange": {
     "from": null,
     "to": null

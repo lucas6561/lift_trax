@@ -22,7 +22,7 @@
     const file = fileInput.files && fileInput.files.length > 0 ? fileInput.files[0] : null;
     if (!file) {
       fileName.textContent = 'No file selected';
-      fileDetail.textContent = 'Workout format v1';
+      fileDetail.textContent = 'Workout formats v1–v9';
       resetImport('Ready for a planned workout file.');
       return;
     }
@@ -39,6 +39,7 @@
         const name = parsed && parsed.metadata && parsed.metadata.name ? parsed.metadata.name : file.name;
         const weeks = Array.isArray(parsed.weeks) ? parsed.weeks.length : 0;
         jsonInput.value = text;
+        document.dispatchEvent(new Event('workout-selected'));
         outputButtons.forEach((button) => button.disabled = false);
         status.textContent = weeks > 0 ? `${name} - ${weeks} week${weeks === 1 ? '' : 's'}` : name;
         status.classList.remove('muted', 'error');

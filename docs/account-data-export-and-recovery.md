@@ -43,7 +43,7 @@ validated before writes occur.
 ## Versioned JSON contract
 
 The current contract is
-`shared/account-export/schema/account-export.schema.v2.json`.
+`shared/account-export/schema/account-export.schema.v3.json`.
 Consumers that intentionally follow the newest contract can use
 `shared/account-export/schema/account-export.schema.latest.json`; the latest
 file is byte-for-byte identical to the newest numbered schema.
@@ -58,6 +58,7 @@ Top-level fields are:
 | `catalog` | Account-owned lift definitions, ordered by name. |
 | `executions` | Training history, ordered by date, lift name, and execution ID. |
 | `plannedWorkouts` | Saved planned-workout documents, ordered by creation time and ID. |
+| `medleys` | Version 3 adds [completed block snapshots and execution links](medleys.md). |
 
 Version 2 adds catalog `provenance` (origin, optional source namespace/key and
 revision, and optional shared-source public label) and execution

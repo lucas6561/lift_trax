@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test;
 class AccountExportWriterTest {
 
   @Test
-  void latestSchemaMatchesVersionTwoAndFilenameUsesUtcExportTime() throws Exception {
+  void latestSchemaMatchesVersionThreeAndFilenameUsesUtcExportTime() throws Exception {
     Path schemas = Path.of("shared", "account-export", "schema");
-    String versioned = Files.readString(schemas.resolve("account-export.schema.v2.json"));
+    String versioned = Files.readString(schemas.resolve("account-export.schema.v3.json"));
     String latest = Files.readString(schemas.resolve("account-export.schema.latest.json"));
     JsonNode schema = new ObjectMapper().readTree(versioned);
 

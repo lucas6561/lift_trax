@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 9,
+  "metadata": {
+    "name": "Grip gauntlet",
+    "description": "Strongman training",
+    "totalWeeks": 1,
+    "tags": [
+      "medley"
+    ]
+  },
+  "source": {
+    "kind": "manual",
+    "generator": "LiftTrax",
+    "programName": "Grip gauntlet",
+    "programSchemaVersion": null,
+    "generatedAt": "2026-12-21T09:00:00Z"
+  },
+  "weeks": [
+    {
+      "weekNumber": 1,
+      "days": [
+        {
+          "dayOfWeek": "MONDAY",
+          "title": "Grip gauntlet",
+          "blocks": [
+            {
+              "order": 1,
+              "title": "Grip gauntlet",
+              "blockType": "medley",
+              "warmup": false,
+              "rounds": 2,
+              "medley": {
+                "scoring": "completion",
+                "timeLimitSeconds": null,
+                "transitionRestSeconds": 0,
+                "roundRest": {
+                  "minimumSeconds": 120,
+                  "maximumSeconds": 180
+                },
+                "rpeCap": 8
+              },
+              "exercises": [
+                {
+                  "name": "Hub Lift",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "total",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "reps_lr",
+                      "repsLeft": 1,
+                      "repsRight": 1,
+                      "weight": "30 lb",
+                      "deload": false
+                    }
+                  ]
+                },
+                {
+                  "name": "Suitcase Carry",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "per_implement",
+                  "perSide": true,
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "distance_feet",
+                      "distanceFeet": 50,
+                      "weight": "100 lb",
+                      "deload": false
+                    }
+                  ]
+                },
+                {
+                  "name": "Axle Hold",
+                  "region": null,
+                  "type": null,
+                  "muscles": [],
+                  "loadBasis": "total",
+                  "notes": "",
+                  "substitutionOptions": [],
+                  "plannedSets": [
+                    {
+                      "setNumber": 1,
+                      "metricType": "time_seconds",
+                      "seconds": 20,
+                      "weight": "225 lb",
+                      "deload": false
+                    }
+                  ]
+                }
+              ],
+              "notes": [
+                "Follow the sequence in order."
+              ]
+            }
+          ],
+          "notes": []
+        }
+      ]
+    }
+  ],
+  "completedWorkouts": []
+}

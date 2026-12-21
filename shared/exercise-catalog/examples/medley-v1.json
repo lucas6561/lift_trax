@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "exercises": [
+    {
+      "name": "Farmer Carry",
+      "enabled": true,
+      "region": "LOWER",
+      "main": "CONDITIONING",
+      "muscles": [],
+      "notes": "",
+      "source": {
+        "namespace": "example:medley",
+        "key": "station-0",
+        "revision": "1"
+      }
+    },
+    {
+      "name": "Backward Sled Drag",
+      "enabled": true,
+      "region": "LOWER",
+      "main": "CONDITIONING",
+      "muscles": [],
+      "notes": "",
+      "source": {
+        "namespace": "example:medley",
+        "key": "station-1",
+        "revision": "1"
+      }
+    },
+    {
+      "name": "Suitcase Carry",
+      "enabled": true,
+      "region": "LOWER",
+      "main": "CONDITIONING",
+      "muscles": [],
+      "notes": "",
+      "source": {
+        "namespace": "example:medley",
+        "key": "station-2",
+        "revision": "1"
+      }
+    },
+    {
+      "name": "Hub Lift",
+      "enabled": true,
+      "region": "UPPER",
+      "main": "CONDITIONING",
+      "muscles": [],
+      "notes": "",
+      "source": {
+        "namespace": "example:medley",
+        "key": "station-3",
+        "revision": "1"
+      }
+    },
+    {
+      "name": "Axle Hold",
+      "enabled": true,
+      "region": "UPPER",
+      "main": "CONDITIONING",
+      "muscles": [],
+      "notes": "",
+      "source": {
+        "namespace": "example:medley",
+        "key": "station-4",
+        "revision": "1"
+      }
+    },
+    {
+      "name": "Sandbag Carry",
+      "enabled": true,
+      "region": "LOWER",
+      "main": "CONDITIONING",
+      "muscles": [],
+      "notes": "",
+      "source": {
+        "namespace": "example:medley",
+        "key": "station-5",
+        "revision": "1"
+      }
+    },
+    {
+      "name": "Deadlift",
+      "enabled": true,
+      "region": "LOWER",
+      "main": "CONDITIONING",
+      "muscles": [],
+      "notes": "",
+      "source": {
+        "namespace": "example:medley",
+        "key": "station-6",
+        "revision": "1"
+      }
+    },
+    {
+      "name": "Axle Deadlift",
+      "enabled": true,
+      "region": "LOWER",
+      "main": "CONDITIONING",
+      "muscles": [],
+      "notes": "",
+      "source": {
+        "namespace": "example:medley",
+        "key": "station-7",
+        "revision": "1"
+      }
+    }
+  ]
+}

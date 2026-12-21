@@ -15,17 +15,30 @@ import java.util.Map;
 /** JSON import/export helpers for planned workout files. */
 public final class PlannedWorkoutJson {
   private static final ObjectMapper JSON = new ObjectMapper();
+  private static final ObjectMapper CURRENT_JSON =
+      JSON.copy()
+          .disable(com.fasterxml.jackson.databind.DeserializationFeature.ACCEPT_FLOAT_AS_INT);
   private static final ObjectWriter PRETTY_JSON = JSON.writerWithDefaultPrettyPrinter();
   private static final Map<Integer, PlannedWorkoutReader> READERS =
       Map.of(
-          1, PlannedWorkoutJson::readCompatibleShape,
-          2, PlannedWorkoutJson::readCompatibleShape,
-          3, PlannedWorkoutJson::readCompatibleShape,
-          4, PlannedWorkoutJson::readCompatibleShape,
-          5, PlannedWorkoutJson::readCompatibleShape,
-          6, PlannedWorkoutJson::readCompatibleShape,
-          7, PlannedWorkoutJson::readCompatibleShape,
-          8, PlannedWorkoutJson::readCompatibleShape);
+          1,
+          PlannedWorkoutJson::readCompatibleShape,
+          2,
+          PlannedWorkoutJson::readCompatibleShape,
+          3,
+          PlannedWorkoutJson::readCompatibleShape,
+          4,
+          PlannedWorkoutJson::readCompatibleShape,
+          5,
+          PlannedWorkoutJson::readCompatibleShape,
+          6,
+          PlannedWorkoutJson::readCompatibleShape,
+          7,
+          PlannedWorkoutJson::readCompatibleShape,
+          8,
+          PlannedWorkoutJson::readCompatibleShape,
+          9,
+          PlannedWorkoutJson::readVersionNine);
 
   private PlannedWorkoutJson() {}
 
@@ -58,6 +71,10 @@ public final class PlannedWorkoutJson {
 
   public static void writePath(Path path, PlannedWorkoutFile workoutFile) throws IOException {
     Files.writeString(path, writeString(workoutFile), StandardCharsets.UTF_8);
+  }
+
+  private static PlannedWorkoutFile readVersionNine(JsonNode root) throws JsonProcessingException {
+    return CURRENT_JSON.treeToValue(root, PlannedWorkoutFile.class);
   }
 
   private static PlannedWorkoutFile readCompatibleShape(JsonNode root)

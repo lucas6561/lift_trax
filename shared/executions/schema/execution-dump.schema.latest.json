@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lifttrax.local/schemas/execution-dump.schema.v2.json",
+  "$id": "https://lifttrax.local/schemas/execution-dump.schema.v3.json",
   "title": "LiftTrax execution dump",
   "description": "A user-scoped, chronological export of LiftTrax execution history.",
   "type": "object",
@@ -9,11 +9,12 @@
     "schemaVersion",
     "dateRange",
     "executionCount",
-    "executions"
+    "executions",
+    "medleys"
   ],
   "properties": {
     "schemaVersion": {
-      "const": 2
+      "const": 3
     },
     "dateRange": {
       "$ref": "#/$defs/dateRange"
@@ -27,6 +28,56 @@
       "description": "Executions ordered by date, lift name, and execution ID.",
       "items": {
         "$ref": "#/$defs/execution"
+      }
+    },
+    "medleys": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "document": {
+            "type": "object",
+            "description": "Completed planned workout v9, one block per submission",
+            "required": [
+              "schemaVersion",
+              "weeks",
+              "completedWorkouts"
+            ],
+            "properties": {
+              "schemaVersion": {
+                "const": 9
+              }
+            }
+          },
+          "links": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "executionId": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "catalogId": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "executionId",
+                "catalogId"
+              ]
+            }
+          }
+        },
+        "required": [
+          "document",
+          "links"
+        ]
       }
     }
   },

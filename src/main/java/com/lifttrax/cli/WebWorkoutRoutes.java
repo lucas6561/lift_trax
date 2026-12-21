@@ -259,6 +259,11 @@ final class WebWorkoutRoutes {
       int weekNumber = parsePositiveInt(form.getOrDefault("weekNumber", ""), "Week number");
       String dayOfWeek = form.getOrDefault("dayOfWeek", "").trim();
       List<Lift> lifts = new ArrayList<>(db.listLifts());
+      if (PlannedWorkoutSessionService.findDay(workoutFile, weekNumber, dayOfWeek).blocks().stream()
+          .anyMatch(block -> block.medley() != null)) {
+        var statuses = db.liftEnabledStatuses();
+        lifts.removeIf(lift -> !statuses.getOrDefault(lift.name(), true));
+      }
       lifts.sort(Comparator.comparing(Lift::name));
       sendHtml(
           exchange,

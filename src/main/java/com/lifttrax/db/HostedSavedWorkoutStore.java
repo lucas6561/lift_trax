@@ -21,6 +21,13 @@ abstract class HostedSavedWorkoutStore implements TrainingDataStore {
   }
 
   @Override
+  public List<MedleySnapshot> medleyHistory() throws Exception {
+    try (Connection connection = openConnection()) {
+      return new HostedWorkoutReceipts(connection, lifterProfileId).history();
+    }
+  }
+
+  @Override
   public List<SavedWorkout> listSavedWorkouts() throws Exception {
     try (Connection connection = openConnection();
         PreparedStatement statement =

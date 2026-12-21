@@ -21,7 +21,7 @@ import java.util.List;
 
 /** Writes a complete, portable JSON export of one account's persisted training data. */
 final class AccountExportWriter {
-  static final int SCHEMA_VERSION = 2;
+  static final int SCHEMA_VERSION = 3;
   private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
   private static final ObjectWriter JSON = JSON_MAPPER.writerWithDefaultPrettyPrinter();
   private static final DateTimeFormatter FILE_TIME =
@@ -61,7 +61,8 @@ final class AccountExportWriter {
                         JsonCatalogEntry.from(entry.lift(), entry.enabled(), entry.provenance()))
                 .toList(),
             executions,
-            savedWorkouts);
+            savedWorkouts,
+            MedleyHistory.load(db, null, null));
     return JSON.writeValueAsString(document) + System.lineSeparator();
   }
 
@@ -79,7 +80,8 @@ final class AccountExportWriter {
       JsonAccount account,
       List<JsonCatalogEntry> catalog,
       List<JsonExecution> executions,
-      List<JsonSavedWorkout> plannedWorkouts) {}
+      List<JsonSavedWorkout> plannedWorkouts,
+      List<MedleyHistory> medleys) {}
 
   private record JsonAccount(String username) {}
 

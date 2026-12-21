@@ -2,6 +2,7 @@ package com.lifttrax.cli;
 
 import com.lifttrax.db.TrainingDataStore;
 import com.lifttrax.workout.PlannedWorkoutFile;
+import com.lifttrax.workout.PlannedWorkoutJson;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -51,6 +52,13 @@ final class BrowserScriptFixtures {
     var lifts = store.listLifts();
     var week = workout.weeks().get(0);
     String day = week.days().get(0).dayOfWeek();
+    var medley =
+        PlannedWorkoutJson.readPath(Path.of("shared/workouts/examples/medley-mixed-v9.json"));
+    page(
+        output,
+        "medley",
+        PlannedWorkoutSessionHtml.renderPage(
+            medley, 1, "MONDAY", lifts, date, store, "browser-owner"));
     page(output, "preview", PlannedWorkoutHtml.renderPage(workout, store));
     page(output, "work-along", PlannedWorkoutHtml.renderWorkAlongPage(workout));
     page(output, "freestyle", FreestyleWorkoutHtml.render(store, "browser-owner"));

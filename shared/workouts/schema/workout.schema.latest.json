@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://lifttrax.local/schemas/workout.schema.v8.json",
-  "title": "LiftTrax Planned Workout Schema v8",
+  "$id": "https://lifttrax.local/schemas/workout.schema.v9.json",
+  "title": "LiftTrax Planned Workout Schema v9",
   "description": "A versioned contract for generated planned workouts that can be loaded without rerunning the original generator.",
   "type": "object",
   "additionalProperties": false,
@@ -14,7 +14,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": 8
+      "const": 9
     },
     "metadata": {
       "$ref": "#/$defs/metadata"
@@ -199,7 +199,8 @@
             "conditioning",
             "circuit",
             "single",
-            "other"
+            "other",
+            "medley"
           ]
         },
         "rounds": {
@@ -223,6 +224,103 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "medley": {
+          "$ref": "#/$defs/medley"
+        }
+      },
+      "if": {
+        "properties": {
+          "blockType": {
+            "const": "medley"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "medley",
+          "rounds"
+        ],
+        "properties": {
+          "rounds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "exercises": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "properties": {
+                "plannedSets": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "properties": {
+                      "metricType": {
+                        "not": {
+                          "const": "none"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "if": {
+                "required": [
+                  "perSide"
+                ],
+                "properties": {
+                  "perSide": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "plannedSets": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "properties": {
+                        "metricType": {
+                          "const": "distance_feet"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "medley"
+          ]
+        },
+        "properties": {
+          "exercises": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "perSide"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "loadBasis"
+                    ]
+                  }
+                ]
+              }
+            }
           }
         }
       }
@@ -278,6 +376,16 @@
             "type": "string"
           },
           "uniqueItems": true
+        },
+        "loadBasis": {
+          "enum": [
+            "total",
+            "per_hand",
+            "per_implement"
+          ]
+        },
+        "perSide": {
+          "type": "boolean"
         }
       }
     },
@@ -684,6 +792,9 @@
         },
         "notes": {
           "type": "string"
+        },
+        "medley": {
+          "$ref": "#/$defs/medleyResult"
         }
       }
     },
@@ -745,6 +856,236 @@
           "type": "string"
         }
       }
+    },
+    "medley": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scoring": {
+          "enum": [
+            "completion",
+            "fastest_round",
+            "total_active",
+            "max_work"
+          ]
+        },
+        "timeLimitSeconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "roundRest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/restRange"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transitionRestSeconds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rpeCap": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        }
+      },
+      "required": [],
+      "if": {
+        "required": [
+          "scoring"
+        ],
+        "properties": {
+          "scoring": {
+            "const": "max_work"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "timeLimitSeconds"
+        ],
+        "properties": {
+          "timeLimitSeconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "medleyResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blockOrder": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trainingDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "rounds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/medleyRound"
+          }
+        }
+      },
+      "required": [
+        "blockOrder",
+        "trainingDate",
+        "rounds"
+      ]
+    },
+    "medleyRound": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "roundNumber": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "finishMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "restBeforeMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rpe": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "notes": {
+          "type": "string"
+        },
+        "exercises": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/medleyEffort"
+          }
+        },
+        "complete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "roundNumber",
+        "startMs",
+        "finishMs",
+        "elapsedMs",
+        "restBeforeMs",
+        "rpe",
+        "notes",
+        "exercises",
+        "complete"
+      ]
+    },
+    "medleyEffort": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "performedLift": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "skipped",
+            "missed"
+          ]
+        },
+        "weight": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "left": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "right": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rpe": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "splitMs": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "performedLift",
+        "status",
+        "weight",
+        "value",
+        "left",
+        "right",
+        "rpe",
+        "splitMs"
+      ]
     }
   }
 }

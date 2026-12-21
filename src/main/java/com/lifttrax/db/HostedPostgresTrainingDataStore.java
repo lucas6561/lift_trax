@@ -92,7 +92,7 @@ final class HostedPostgresTrainingDataStore extends HostedSavedWorkoutStore {
     }
   }
 
-  private void insertExecution(Connection connection, String name, LiftExecution execution)
+  private MedleyLink insertExecution(Connection connection, String name, LiftExecution execution)
       throws Exception {
     String catalogEntryId = queries().lockEnabledCatalogEntry(connection, name);
     String executionId = HostedExecutionJdbc.newId();
@@ -128,6 +128,7 @@ final class HostedPostgresTrainingDataStore extends HostedSavedWorkoutStore {
     if (webExecutionId <= 0) {
       throw new IllegalStateException("Hosted execution ID was invalid.");
     }
+    return new MedleyLink(webExecutionId, catalogEntryId);
   }
 
   @Override
@@ -150,9 +151,14 @@ final class HostedPostgresTrainingDataStore extends HostedSavedWorkoutStore {
     try (Connection connection = openConnection()) {
       connection.setAutoCommit(false);
       try {
-        if (new HostedWorkoutReceipts(connection, lifterProfileId).claim(submissionId, receipt)) {
+        var receipts = new HostedWorkoutReceipts(connection, lifterProfileId);
+        if (receipts.claim(submissionId, receipt)) {
+          List<MedleyLink> links = new ArrayList<>();
           for (WorkoutExecution entry : entries) {
-            insertExecution(connection, entry.liftName(), entry.execution());
+            links.add(insertExecution(connection, entry.liftName(), entry.execution()));
+          }
+          if (receipt.medleyJson() != null) {
+            receipts.link(submissionId, links);
           }
         }
         connection.commit();

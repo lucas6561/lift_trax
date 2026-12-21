@@ -101,6 +101,17 @@ final class PlannedWorkoutSessionService {
     }
     Map<String, PlannedExerciseItem> plannedByKey = plannedByKey(day);
     JsonNode submitted = readSubmittedResults(resultsJson);
+    if (submitted.size() == 1 && submitted.get(0).has("medley")) {
+      return MedleySession.save(
+          db,
+          workoutFile,
+          weekNumber,
+          day,
+          date,
+          submitted.get(0).get("medley"),
+          normalizedSubmissionId,
+          fingerprint);
+    }
     validateSubmissionSize(requireEveryPlannedExercise, submitted.size(), plannedByKey.size());
     if (emptyPartialSubmission(requireEveryPlannedExercise, submitted)) {
       SaveSummary summary = new SaveSummary(List.of(), 0, 0);
@@ -202,6 +213,9 @@ final class PlannedWorkoutSessionService {
       throws Exception {
     PlannedExerciseItem planned = plannedExercise(result, plannedByKey, submittedKeys);
     String state = PlannedWorkoutSetParser.requiredState(result.path("state").asText(""));
+    if (planned.block().medley() != null) {
+      throw new IllegalArgumentException("Use the round timer or manual entry to log medleys.");
+    }
     if (SKIPPED.equals(state)) {
       return new ParsedExercise(true, 0, null);
     }

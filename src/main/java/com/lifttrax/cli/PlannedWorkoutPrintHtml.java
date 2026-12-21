@@ -78,6 +78,7 @@ final class PlannedWorkoutPrintHtml {
       }
       html.append("</section>");
     }
+    html.append(MedleyHtml.completed(workoutFile));
     return html.append(ClasspathText.script("page-actions")).append("</body></html>").toString();
   }
 
@@ -121,7 +122,7 @@ final class PlannedWorkoutPrintHtml {
           .append("</div>");
     }
     html.append("</div><div class='print-target'>")
-        .append(WebHtml.escapeHtml(PlannedWorkoutText.plannedSets(exercise.plannedSets())))
+        .append(WebHtml.escapeHtml(PlannedWorkoutText.targets(block, exercise)))
         .append("</div>");
 
     PlannedWorkoutHistory.Summary summary = history.lookup(block, exercise);

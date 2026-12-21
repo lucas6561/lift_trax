@@ -12,14 +12,24 @@ public final class PlannedWorkoutSchemaVersions {
   private static final SchemaVersionCatalog CATALOG =
       new SchemaVersionCatalog(
           Map.of(
-              1, "/workouts/schema/workout.schema.v1.json",
-              2, "/workouts/schema/workout.schema.v2.json",
-              3, "/workouts/schema/workout.schema.v3.json",
-              4, "/workouts/schema/workout.schema.v4.json",
-              5, "/workouts/schema/workout.schema.v5.json",
-              6, "/workouts/schema/workout.schema.v6.json",
-              7, "/workouts/schema/workout.schema.v7.json",
-              8, "/workouts/schema/workout.schema.v8.json"));
+              1,
+              "/workouts/schema/workout.schema.v1.json",
+              2,
+              "/workouts/schema/workout.schema.v2.json",
+              3,
+              "/workouts/schema/workout.schema.v3.json",
+              4,
+              "/workouts/schema/workout.schema.v4.json",
+              5,
+              "/workouts/schema/workout.schema.v5.json",
+              6,
+              "/workouts/schema/workout.schema.v6.json",
+              7,
+              "/workouts/schema/workout.schema.v7.json",
+              8,
+              "/workouts/schema/workout.schema.v8.json",
+              9,
+              "/workouts/schema/workout.schema.v9.json"));
 
   private PlannedWorkoutSchemaVersions() {}
 

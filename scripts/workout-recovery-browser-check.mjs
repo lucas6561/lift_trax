@@ -1,3 +1,4 @@
+import { checkMedley } from './medley-browser-check.mjs';
 import { checkSessionGuidance } from './session-guidance-browser-check.mjs';
 import { readFile } from 'node:fs/promises';
 
@@ -118,6 +119,12 @@ export async function checkWorkoutRecovery({ send, evaluate, navigate, waitForRe
     await waitFor(`document.querySelector('h1')?.textContent === 'Workout Saved'`, 'workout saved');
     assert(await evaluate(`localStorage.getItem(${JSON.stringify(draftKey)}) === null`), 'workout-recovery: confirmed draft was not cleaned');
     await checkFreestyle({ navigate, evaluate, waitFor, screenshot, assert }, mobile);
+  }
+
+  // Keep distance results out of the freestyle load-last fixture until both viewports finish.
+  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+    await setViewport(width, height, mobile);
+    await checkMedley({send, evaluate, navigate, waitFor, once, screenshot, assert}, mobile);
   }
 
   // Registration/cache behavior is also modeled exhaustively in the fast suite.

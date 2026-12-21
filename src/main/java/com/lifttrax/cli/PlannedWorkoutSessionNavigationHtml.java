@@ -96,6 +96,9 @@ final class PlannedWorkoutSessionNavigationHtml {
       html.append("<article class='session-block-peek-exercise'><h3>")
           .append(WebHtml.escapeHtml(exercise.name()))
           .append("</h3>");
+      if (block.medley() != null) {
+        html.append(WebHtml.escapeHtml(PlannedWorkoutText.exerciseDetails(exercise)));
+      }
       if (!exercise.notes().isBlank()) {
         html.append("<p class='muted'><strong>Plan note:</strong> ")
             .append(WebHtml.escapeHtml(exercise.notes()))

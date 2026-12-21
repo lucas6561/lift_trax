@@ -612,7 +612,7 @@ class PlannedWorkoutFileTest {
         exception
             .getOriginalMessage()
             .contains(
-                "Unsupported workout schemaVersion 99; supported versions: [1, 2, 3, 4, 5, 6, 7, 8]."));
+                "Unsupported workout schemaVersion 99; supported versions: [1, 2, 3, 4, 5, 6, 7, 8, 9]."));
   }
 
   @Test

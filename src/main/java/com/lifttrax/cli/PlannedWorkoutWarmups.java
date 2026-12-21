@@ -208,7 +208,8 @@ final class PlannedWorkoutWarmups {
     String exerciseType = exercise.type() == null ? "" : exercise.type();
     String category =
         (block.blockType() + " " + block.title() + " " + exerciseType).toLowerCase(Locale.ROOT);
-    return category.contains("accessory")
+    return block.medley() != null
+        || category.contains("accessory")
         || category.contains("conditioning")
         || category.contains("circuit");
   }

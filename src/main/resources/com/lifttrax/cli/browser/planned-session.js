@@ -91,9 +91,11 @@
       return;
     }
     const handled = blockHandled(currentBlockIndex);
+    const course = medleys.get(blocks[currentBlockIndex]);
+    nextBlock.disabled = !handled && !!course && !course.ready();
     const finalBlock = currentBlockIndex === blocks.length - 1;
-    previousBlock.disabled = currentBlockIndex === 0;
-    skipBlock.disabled = handled;
+    previousBlock.disabled = currentBlockIndex === 0 || !!course?.busy();
+    skipBlock.disabled = handled || !!course?.started();
     if (handled) {
       nextBlock.textContent = finalBlock ? 'Finish Workout' : 'Next block';
     } else {
@@ -151,13 +153,11 @@
     }
     return fallback;
   }
-
   function rememberRadioValue(widget, name, value) {
     const state = widgetRadioState.get(widget) || {};
     state[name] = value;
     widgetRadioState.set(widget, state);
   }
-
   function selectRadio(widget, name, value) {
     const input = widget.querySelector(`input[data-control-name='${name}'][value='${value}']`);
     rememberRadioValue(widget, name, value);
@@ -167,21 +167,18 @@
     input.checked = true;
     input.dispatchEvent(new Event('change', {bubbles: true}));
   }
-
   function setInputValue(widget, name, value) {
     const input = widget.querySelector(`[name='${name}']`);
     if (input) {
       input.value = value;
     }
   }
-
   function setCheckedValues(widget, name, values) {
     const selected = Array.isArray(values) ? values : [];
     widget.querySelectorAll(`input[name='${name}']`).forEach((item) => {
       item.checked = selected.includes(item.value);
     });
   }
-
   function syncMetricInputs(widget) {
     const metricType = radioValue(widget, 'metricType', 'reps');
     const missed = (widget.querySelector("input[name='missed']") || {}).checked || false;
@@ -200,7 +197,6 @@
       label.textContent = metricType === 'time' ? 'Seconds' : metricType === 'distance' ? 'Feet' : 'Reps';
     }
   }
-
   function syncWeightMode(widget) {
     const mode = radioValue(widget, 'weightMode', 'weight');
     widget.querySelectorAll('.weight-weight, .weight-lr, .weight-bands, .weight-accom, .weight-custom').forEach((group) => {
@@ -211,7 +207,6 @@
       active.classList.remove('is-hidden');
     }
   }
-
   function syncAccomMode(widget) {
     const accomMode = widget.querySelector("select[name='accomMode']");
     if (!accomMode) {
@@ -227,11 +222,9 @@
       bands.classList.toggle('is-hidden', !useBands);
     }
   }
-
   function selectedBandValues(widget, name) {
     return Array.from(widget.querySelectorAll(`input[name='${name}']:checked`)).map((item) => item.value);
   }
-
   function computeWeight(widget) {
     const mode = radioValue(widget, 'weightMode', 'weight');
     if (mode === 'none') {
@@ -267,7 +260,6 @@
     }
     return computed;
   }
-
   function metricPayload(widget) {
     const metricType = radioValue(widget, 'metricType', 'reps');
     const payload = {metricType, missed: (widget.querySelector("input[name='missed']") || {}).checked || false};
@@ -279,11 +271,9 @@
     }
     return payload;
   }
-
   function setEntryMode(widget) {
     return radioValue(widget, 'setEntryMode', 'multiple');
   }
-
   function selectSetEntryMode(widget, mode) {
     const input = widget.querySelector(`input[data-control-name='setEntryMode'][value='${mode}']`);
     rememberRadioValue(widget, 'setEntryMode', mode);
@@ -292,7 +282,6 @@
     }
     syncSetEntryMode(widget);
   }
-
   function syncSetEntryMode(widget) {
     const individual = setEntryMode(widget) === 'individual';
     const multipleControls = widget.querySelector('.entry-mode-multiple');
@@ -305,7 +294,6 @@
       details.classList.toggle('is-hidden', !individual);
     }
   }
-
   function metricLabel(item) {
     if (item.metricType === 'reps-lr') {
       return `${item.metricLeft || '?'}L/${item.metricRight || '?'}R reps`;
@@ -318,7 +306,6 @@
     }
     return `${item.metricValue || '?'} reps`;
   }
-
   function widgetDetailedSets(widget) {
     let detailedSets = widgetSets.get(widget);
     if (detailedSets) {
@@ -335,7 +322,6 @@
     widgetSets.set(widget, detailedSets);
     return detailedSets;
   }
-
   function renderSetList(widget) {
     const detailedSets = widgetDetailedSets(widget);
     const list = widget.querySelector('.js-set-list');
@@ -365,7 +351,6 @@
     updateSetLogStatus(widget, detailedSets.length);
     persistDraft();
   }
-
   function updateSetLogStatus(widget, setCount) {
     const status = widget.querySelector('.js-set-log-status');
     if (!status) {
@@ -377,15 +362,12 @@
     }
     status.textContent = setCount === 1 ? '1 set in log' : `${setCount} sets in log`;
   }
-
   function widgetControlValue(widget, name) {
     return (widget.querySelector(`[name='${name}']`) || {}).value || '';
   }
-
   function widgetCheckedValues(widget, name) {
     return Array.from(widget.querySelectorAll(`input[name='${name}']:checked`)).map((item) => item.value);
   }
-
   function collectWidgetDraft(widget) {
     return {
       weightMode: radioValue(widget, 'weightMode', 'weight'),
@@ -416,7 +398,6 @@
       detailedSets: widgetDetailedSets(widget)
     };
   }
-
   function addSetToWidget(widget) {
     if (freestyle && !builder.validateEntry(widget)) {
       return;
@@ -440,13 +421,11 @@
     syncMetricInputs(widget);
     renderSetList(widget);
   }
-
   function clearWidgetSets(widget) {
     const detailedSets = widgetDetailedSets(widget);
     detailedSets.splice(0, detailedSets.length);
     renderSetList(widget);
   }
-
   function applyWidgetDraft(widget, draft) {
     if (!draft || typeof draft !== 'object') {
       return;
@@ -503,7 +482,6 @@
     }
     window.LiftTraxSessionGuidance.sync(widget.closest('.session-exercise'));
   }
-
   function collectExerciseDraft(card) {
     const widget = card.querySelector('.js-session-execution-input');
     return {
@@ -513,7 +491,6 @@
       widget: collectWidgetDraft(widget)
     };
   }
-
   function collectExerciseResult(card) {
     const widget = card.querySelector('.js-session-execution-input');
     const hiddenWeight = widget.querySelector('.js-weight-hidden');
@@ -531,8 +508,8 @@
       sets: collectExecutionSets(widget)
     };
   }
-
   function collectBlockResults(block) {
+    if (medleys.has(block)) {return [medleys.get(block).result()];}
     return Array.from(block.querySelectorAll('.session-exercise')).map((card) => collectExerciseResult(card));
   }
 
@@ -596,6 +573,7 @@
         savedSessionSkippedSets: hiddenValue('.js-session-saved-skipped-sets'),
         sessionDate: (form.querySelector("input[name='sessionDate']") || {}).value || '',
         guidance: window.LiftTraxSessionGuidance.collect(form),
+        medleys: blocks.map(block => medleys.get(block)?.draft()),
         exercises: blocks.flatMap((block, index) => {
           return blockHandled(index)
             ? []
@@ -657,6 +635,7 @@
       applyExerciseDraft(card, byKey.get(card.dataset.exerciseKey));
     });
     window.LiftTraxSessionGuidance.restore(form, draft.guidance);
+    blocks.forEach((block, i) => medleys.get(block)?.restore(draft.medleys?.[i]));
     if (!freestyle && Number.isInteger(draft.currentBlockIndex)) {
       showBlock(draft.currentBlockIndex);
     }
@@ -953,6 +932,7 @@
     if (!sessionId) {
       sessionId = createSessionId();
     }
+    if (medleys.has(block)) {block.inert = true;}
     blockSyncRunning = true;
     nextBlock.disabled = true;
     persistDraft();
@@ -1003,6 +983,7 @@
         false);
       return false;
     } finally {
+      block.inert = false;
       blockSyncRunning = false;
       nextBlock.disabled = false;
       persistDraft();
@@ -1081,6 +1062,12 @@
     updateLiftHistory(card);
     toggleExercise(card);
   });
+  const medleys = new Map();
+  blocks.forEach(block => {
+    const host = block.querySelector('.medley');
+    if (host) {medleys.set(block, window.LiftTraxMedley(host, () => {updateBlockActions(); persistDraft();}));}
+  });
+  updateBlockActions();
   window.LiftTraxSessionGuidance.bind(form, persistDraft);
   const builder = freestyle ? window.LiftTraxFreestyle(form, {
     bindExecutionWidget, updateLiftNote, updateLiftHistory, persistDraft, setSyncStatus,
@@ -1204,6 +1191,10 @@
   }
 
   async function syncCompletedWorkout() {
+    if (blocks.some((block, index) => medleys.has(block) && !blockHandled(index))) {
+      setSyncStatus('Submit each medley block before finishing.', true, false);
+      return;
+    }
     if (finalSyncRunning || (freestyle && !builder.validate())) {
       return;
     }

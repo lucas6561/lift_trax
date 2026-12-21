@@ -43,7 +43,7 @@ class DumpDatabaseCliTest {
       JsonNode root =
           JSON.readTree(captureExecutionDump(db, null, null, ExecutionDumpWriter.Format.JSON));
       JsonNode sets = root.path("executions").path(0).path("sets");
-      assertEquals(2, root.path("schemaVersion").asInt());
+      assertEquals(3, root.path("schemaVersion").asInt());
       assertTrue(sets.path(0).path("missed").asBoolean());
       assertEquals(0, sets.path(0).path("metric").path("reps").asInt());
       assertTrue(sets.path(0).path("rpe").isNull());
@@ -157,7 +157,7 @@ class DumpDatabaseCliTest {
       root = JSON.readTree(captureExecutionDump(db, null, null, ExecutionDumpWriter.Format.JSON));
     }
 
-    assertEquals(2, root.path("schemaVersion").asInt());
+    assertEquals(3, root.path("schemaVersion").asInt());
     assertTrue(root.path("dateRange").path("from").isNull());
     assertTrue(root.path("dateRange").path("to").isNull());
     assertEquals(2, root.path("executionCount").asInt());
@@ -241,14 +241,14 @@ class DumpDatabaseCliTest {
     JsonNode versioned =
         JSON.readTree(
             Files.readString(
-                Path.of("shared", "executions", "schema", "execution-dump.schema.v2.json")));
+                Path.of("shared", "executions", "schema", "execution-dump.schema.v3.json")));
     JsonNode latest =
         JSON.readTree(
             Files.readString(
                 Path.of("shared", "executions", "schema", "execution-dump.schema.latest.json")));
 
     assertEquals(versioned, latest);
-    assertEquals(2, versioned.path("properties").path("schemaVersion").path("const").asInt());
+    assertEquals(3, versioned.path("properties").path("schemaVersion").path("const").asInt());
     assertTrue(versioned.path("$defs").path("metric").path("oneOf").isArray());
   }
 

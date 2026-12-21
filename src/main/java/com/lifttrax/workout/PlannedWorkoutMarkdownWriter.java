@@ -38,7 +38,45 @@ public final class PlannedWorkoutMarkdownWriter {
         }
       }
     }
+    for (var completion : workoutFile.completedWorkouts()) {
+      if (completion.medley() != null) {
+        appendResult(lines, workoutFile, completion);
+      }
+    }
     return lines;
+  }
+
+  private static void appendResult(
+      List<String> lines, PlannedWorkoutFile file, PlannedWorkoutFile.CompletedWorkout completion) {
+    var result = completion.medley();
+    var block = Medley.blockFor(file.weeks(), completion);
+    lines.add("## " + result.trainingDate() + " · " + block.title());
+    for (var round : result.rounds()) {
+      lines.add(
+          "### Round "
+              + round.roundNumber()
+              + " · "
+              + (round.complete() ? "complete" : "partial")
+              + " · "
+              + round.elapsedMs() / 1000.0
+              + " s · rest before "
+              + round.restBeforeMs() / 1000.0
+              + " s");
+      lines.add(round.notes());
+      for (int i = 0; i < round.exercises().size(); i++) {
+        var effort = round.exercises().get(i);
+        var metric = effort.metric(block.exercises().get(i), round.roundNumber());
+        lines.add(
+            "- "
+                + effort.performedLift()
+                + " · "
+                + effort.status()
+                + " · "
+                + com.lifttrax.models.ExecutionSummaryFormatter.formatMetric(metric)
+                + " "
+                + effort.weight());
+      }
+    }
   }
 
   private static void appendBlock(
@@ -60,11 +98,7 @@ public final class PlannedWorkoutMarkdownWriter {
       PlannedWorkoutFile.PlannedWorkoutBlock block,
       PlannedWorkoutFile.PlannedExercise exercise,
       PlannedWorkoutHistory.Snapshot history) {
-    lines.add(
-        "- **"
-            + exercise.name()
-            + "** - "
-            + PlannedWorkoutText.plannedSets(exercise.plannedSets()));
+    lines.add("- **" + exercise.name() + "** - " + PlannedWorkoutText.targets(block, exercise));
     appendExerciseDetails(lines, exercise);
     appendLoadGuidance(lines, exercise, history);
     appendHistory(lines, history.lookup(block, exercise));

@@ -16,7 +16,7 @@ import java.util.List;
 
 /** Writes account-scoped execution history in versioned JSON or readable text. */
 final class ExecutionDumpWriter {
-  static final int SCHEMA_VERSION = 2;
+  static final int SCHEMA_VERSION = 3;
   private static final ObjectWriter JSON = new ObjectMapper().writerWithDefaultPrettyPrinter();
 
   private ExecutionDumpWriter() {}
@@ -26,9 +26,12 @@ final class ExecutionDumpWriter {
       throws Exception {
     List<LiftExecutionRow> rows = loadRows(db, from, to);
     if (format == Format.JSON) {
-      writeJson(rows, from, to, output);
+      writeJson(rows, from, to, output, MedleyHistory.load(db, from, to));
     } else {
       writeHuman(rows, from, to, output);
+      for (var entry : MedleyHistory.load(db, from, to)) {
+        output.println(entry.block().title() + " · " + entry.summary());
+      }
     }
   }
 
@@ -47,7 +50,11 @@ final class ExecutionDumpWriter {
   }
 
   private static void writeJson(
-      List<LiftExecutionRow> rows, LocalDate from, LocalDate to, PrintStream output)
+      List<LiftExecutionRow> rows,
+      LocalDate from,
+      LocalDate to,
+      PrintStream output,
+      List<MedleyHistory> medleys)
       throws Exception {
     List<JsonExecution> executions = rows.stream().map(JsonExecution::from).toList();
     JsonDocument document =
@@ -55,7 +62,8 @@ final class ExecutionDumpWriter {
             SCHEMA_VERSION,
             new JsonDateRange(dateValue(from), dateValue(to)),
             executions.size(),
-            executions);
+            executions,
+            medleys);
     output.println(JSON.writeValueAsString(document));
   }
 
@@ -130,7 +138,8 @@ final class ExecutionDumpWriter {
       int schemaVersion,
       JsonDateRange dateRange,
       int executionCount,
-      List<JsonExecution> executions) {}
+      List<JsonExecution> executions,
+      List<MedleyHistory> medleys) {}
 
   private record JsonDateRange(String from, String to) {}
 

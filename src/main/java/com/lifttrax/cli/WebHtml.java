@@ -250,6 +250,18 @@ final class WebHtml {
                 .session-block-peek-exercise h3 { margin-bottom: 0.35rem; }
                 .session-block-peek-actions { position: sticky; bottom: -0.8rem; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; padding: 0.6rem 0 0.8rem; margin-top: 0.75rem; background: #09101e; border-top: 1px solid rgba(148, 163, 184, 0.34); }
                 .session-block-peek-actions button { margin: 0; }
+                .medley, .medley-editor { min-width: 0; overflow-wrap: anywhere; }
+                .medley .round-action { width: 100%; min-height: 3.6rem; font-weight: 700; font-size: 1.25rem; margin: .45rem 0; }
+                .medley .clock { font-size: clamp(2.4rem, 11vw, 4.6rem); line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; color: #5eead4; }
+                .medley .clock.over { color: #ffb86b; }
+                .medley .recovery { font-variant-numeric: tabular-nums; color: #5eead4; font-weight: 650; }
+                .medley ol { padding-left: 1.45rem; }
+                .medley li { padding-bottom: .35rem; }
+                .medley li span { display: block; }
+                .medley-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 9rem),1fr)); gap: .5rem; }
+                .medley-fields label, .medley-fields input, .medley-fields select, .medley-editor select { min-width: 0; width: 100%; margin: 0; }
+                .medley details, .medley-editor article { padding: .6rem; border: 1px solid var(--pico-muted-border-color); border-radius: .6rem; margin: .5rem 0; }
+                .medley button.secondary, .medley-editor button.secondary { min-height: 2.75rem; font-size: .95rem; margin: .2rem .35rem .2rem 0; }
                 .session-block { border: 1px solid var(--pico-muted-border-color); border-radius: 0.6rem; padding: 0.58rem; background: rgba(9, 16, 30, 0.7); }
                 .session-block.is-current { border-color: rgba(34, 197, 94, 0.58); }
                 .session-block-label { display: inline-block; margin-bottom: 0.22rem; color: #86efac; font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }

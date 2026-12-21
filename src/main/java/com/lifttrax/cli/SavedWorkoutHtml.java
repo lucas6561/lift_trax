@@ -55,6 +55,7 @@ final class SavedWorkoutHtml {
       html.append("<p class='status error'>Could not load saved workouts. Please try again.</p>");
     }
     return html.append("<h2 id='workout-upload'>Upload Workout</h2>")
+        .append(MedleyHtml.editor(db))
         .append(PlannedWorkoutHtml.renderImportPanel())
         .toString();
   }

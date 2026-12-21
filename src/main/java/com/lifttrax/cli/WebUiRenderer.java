@@ -124,7 +124,8 @@ final class WebUiRenderer {
             : deferredTabContent("Dashboard");
     String executionContent =
         "executions".equals(normalizedTab)
-            ? renderExecutionList(db, lifts, search, "Recorded lifts:")
+            ? MedleyHtml.history(db, search)
+                + renderExecutionList(db, lifts, search, "Recorded lifts:")
             : deferredTabContent("Executions");
     String queryContent =
         "query".equals(normalizedTab)

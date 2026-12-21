@@ -11,3 +11,4 @@
 0010__dashboard-latest-index.sql
 0011__performed-exercise-snapshots.sql
 0012__catalog-provenance.sql
+0013__medley-results.sql

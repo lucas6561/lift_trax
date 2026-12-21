@@ -34,6 +34,7 @@ final class PlannedWorkoutHtml {
         .append(" <strong>Generated:</strong> ")
         .append(WebHtml.escapeHtml(workoutFile.source().generatedAt()))
         .append("</p>");
+    html.append(MedleyHtml.editor(db));
     html.append(renderOutputActions(workoutFile));
     html.append(PlannedWorkoutPreviewNavigationHtml.render(workoutFile));
     for (PlannedWorkoutFile.PlannedWorkoutWeek week : workoutFile.weeks()) {
@@ -44,6 +45,7 @@ final class PlannedWorkoutHtml {
       html.append("<p>")
           .append(workoutFile.completedWorkouts().size())
           .append(" completed workouts recorded.</p>");
+      html.append(MedleyHtml.completed(workoutFile));
     }
     html.append(PlannedWorkoutPreviewNavigationHtml.script());
     return html.toString();
@@ -201,7 +203,7 @@ final class PlannedWorkoutHtml {
       html.append(" <span class='muted'>").append(WebHtml.escapeHtml(details)).append("</span>");
     }
     html.append("<div>")
-        .append(WebHtml.escapeHtml(PlannedWorkoutText.plannedSets(exercise.plannedSets())))
+        .append(WebHtml.escapeHtml(PlannedWorkoutText.targets(block, exercise)))
         .append("</div>");
     String suggestions =
         PlannedWorkoutText.loadSuggestions(history, exercise.name(), exercise.plannedSets());

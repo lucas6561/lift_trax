@@ -8,9 +8,10 @@ new versions ship. New files should always use the latest schema snapshot.
 | Contract | Latest version | Supported versions |
 | --- | --- | --- |
 | Program schema | `3` | `1`, `2`, `3` |
-| Planned workout format | `7` | `1`, `2`, `3`, `4`, `5`, `6`, `7` |
+| Planned workout format | `9` | `1` through `9` |
 | Exercise catalog import | `1` | `1` |
-| Account export | `2` | Frozen v1 and v2 schemas; new exports use v2 |
+| Account export | `3` | Frozen v1 and v2, new exports use v3 |
+| Execution dump | `3` | Frozen v1 and v2, new exports use v3 |
 
 Planned-workout version `3` keeps the version `2` payload shape but tightens
 new planned-set intensity authoring: a set can specify `percent` or `rpe`, but
@@ -40,6 +41,12 @@ mutually exclusive with `percent`, `percentOf`, `rpe`, and `rpeCap`. This keeps
 one unambiguous load mode while preserving the exact value and unit. Versions
 `1` through `6` remain loadable unchanged.
 
+Planned-workout version `8` allows an exact weight with an RPE cap.
+Version `9` adds the [medley block and round results](medleys.md). Versions
+1 through 8 still use their original readers. The program contract stays
+at v3. Account and execution exports independently advance to v3 to add
+medley snapshots and links to executions.
+
 Program schema version `3` adds the same optional `percentOf` field to fixed set
 schemes and progression steps. It may accompany `percent`, `percentMin`, or
 `percentMax`; omitting it keeps same-exercise percentage behavior. Program
@@ -59,6 +66,7 @@ Stable latest entrypoints are copies of the currently latest numbered snapshot:
 - `shared/workouts/schema/workout.schema.latest.json`
 - `shared/exercise-catalog/schema/exercise-catalog.schema.latest.json`
 - `shared/account-export/schema/account-export.schema.latest.json`
+- `shared/executions/schema/execution-dump.schema.latest.json`
 
 Use these stable latest paths for public guidance, including raw GitHub links.
 Guard tests compare each latest entrypoint with the latest version registered in

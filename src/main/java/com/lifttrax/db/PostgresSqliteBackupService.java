@@ -398,13 +398,15 @@ public final class PostgresSqliteBackupService {
             "missed"),
         table(
             "workout_submission_receipts",
-            "CREATE TABLE workout_submission_receipts (lifter_profile_id TEXT NOT NULL, submission_id TEXT NOT NULL, payload_fingerprint TEXT NOT NULL, logged_execution_count INTEGER NOT NULL, skipped_exercises INTEGER NOT NULL, skipped_sets INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (lifter_profile_id, submission_id))",
+            "CREATE TABLE workout_submission_receipts (lifter_profile_id TEXT NOT NULL, submission_id TEXT NOT NULL, payload_fingerprint TEXT NOT NULL, logged_execution_count INTEGER NOT NULL, skipped_exercises INTEGER NOT NULL, skipped_sets INTEGER NOT NULL, medley_json TEXT, medley_links TEXT, created_at TEXT NOT NULL, PRIMARY KEY (lifter_profile_id, submission_id))",
             "lifter_profile_id",
             "submission_id",
             "payload_fingerprint",
             "logged_execution_count",
             "skipped_exercises",
             "skipped_sets",
+            "medley_json",
+            "medley_links",
             "created_at"),
         table(
             "saved_workouts",

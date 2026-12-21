@@ -83,6 +83,14 @@ public interface TrainingDataStore extends Database {
 
   WorkoutSubmissionReceipt getWorkoutSubmission(String submissionId) throws Exception;
 
+  record MedleyLink(int executionId, String catalogId) {}
+
+  record MedleySnapshot(String document, List<MedleyLink> links) {}
+
+  default List<MedleySnapshot> medleyHistory() throws Exception {
+    return List.of();
+  }
+
   record WorkoutExecution(String liftName, LiftExecution execution) {}
 
   /** Save a complete block and its retry receipt together. */
