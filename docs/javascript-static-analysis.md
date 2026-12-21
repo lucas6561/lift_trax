@@ -58,8 +58,8 @@ Rhino does not build a trustworthy AST for this source:
 
 For that reason, PMD findings are compatibility evidence, not an ignored or
 partial production gate. The task deliberately keeps every production file in
-the report and does not rewrite browser code for Rhino. ESLint **10.14.0** is the
-pinned enforcing analyzer for every production and test/harness file. PMD CPD
+the report and does not rewrite browser code for Rhino. The ESLint version pinned
+in `package.json` checks every production and test/harness file. PMD CPD
 remains enforcing because its ECMAScript tokenizer successfully processes both
 maintained source sets.
 

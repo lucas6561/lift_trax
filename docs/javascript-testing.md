@@ -5,6 +5,13 @@ Install Node **24.22.1** and pnpm **11.25.0**, then run
 the tools and jsdom; `pnpm-lock.yaml` locks transitive dependencies. CI runs
 `pnpm audit --audit-level=high`. The production application needs no Node runtime.
 
+Dependabot checks for JavaScript dependency updates each weekday. It groups
+minor and patch updates into one pull request and leaves major upgrades separate.
+Review the Quality results before merging. New advisories can affect an unchanged
+lockfile, so run `pnpm run audit:dependencies` before pushing to `main`. If it
+fails, check the dependency path in the report. Update the parent package when
+its version range excludes the fix, then rerun the frozen install, audit and tests.
+
 ```powershell
 .\gradlew.bat javascriptTest
 .\gradlew.bat javascriptStaticAnalysis

@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # GitHub uses the npm ecosystem for pnpm projects.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    groups:
+      javascript-test-tools:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]

@@ -1,5 +1,6 @@
 import {mkdirSync, readFileSync, readdirSync, writeFileSync} from 'node:fs';
 import {basename, resolve} from 'node:path';
+import {ESLint} from 'eslint';
 
 const sourceDirectory = resolve('src/main/resources/com/lifttrax/cli/browser');
 const reportPath = resolve('build/reports/pmd/javascriptCompatibility.xml');
@@ -56,7 +57,7 @@ const summary = {
   syntaxCoverage,
   processingErrors,
   unreliableAstViolations: violations,
-  enforcement: 'ESLint 10.14.0 analyzes every production and test/harness file; PMD rule findings are evidence only.',
+  enforcement: `ESLint ${ESLint.version} analyzes every production and test/harness file; PMD rule findings are evidence only.`,
 };
 const text = [
   `PMD ${version} / Rhino ${summary.rhinoVersion} compatibility probe`,
